@@ -70,7 +70,12 @@ export default function Commandes() {
           <h1 className="page-title">Commandes</h1>
           {data && <p className="text-sm text-slate-600">{data.total} résultat{data.total > 1 ? 's' : ''}</p>}
         </div>
-        <button className={buttonClass} onClick={() => setCreating(true)}>Nouvelle commande</button>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/commandes/affectation" className={secondaryButtonClass}>
+            <Icon name="truck" className="size-4" /> Affecter par glisser-déposer
+          </Link>
+          <button className={buttonClass} onClick={() => setCreating(true)}>Nouvelle commande</button>
+        </div>
       </div>
 
       {creating && (

@@ -9,6 +9,7 @@ const STATUSES = [
   'en_attente', 'assignee', 'recuperee', 'en_livraison', 'livree', 'echec', 'retournee', 'annulee',
 ] as const;
 const PAGE_SIZE = 20;
+const BOARD_SIZE = 200;
 
 const id = z.uuid('Identifiant invalide.');
 const required = (label: string, max = 200) =>
@@ -39,7 +40,11 @@ const createSchema = z.object({
   driverId: z.union([id, z.literal('')]).optional(),
 });
 const updateSchema = z.object(shape).partial();
-const assignSchema = z.object({ driverId: id.nullable() });
+const assignSchema = z.object({
+  driverId: id.nullable(),
+  // Tableau d'affectation : ne pas déplacer un colis récupéré depuis l'affichage.
+  onlyIfNotStarted: z.boolean().default(false),
+});
 const statusSchema = z.object({
   // « en_attente » et « assignee » résultent de l'affectation, pas de cette route.
   status: z.enum(['recuperee', 'en_livraison', 'livree', 'echec', 'retournee', 'annulee']),
@@ -165,6 +170,16 @@ export function ordersRouter(pool: pg.Pool): Router {
     res.status(201).json(order);
   });
 
+  // Commandes encore déplaçables d'un livreur à l'autre, les plus anciennes d'abord.
+  router.get('/board', async (req, res) => {
+    res.json(await withContext(pool, contextOf(req.account!), async (c) => {
+      const { rows } = await c.query(
+        `${SELECT} WHERE o.status IN ('en_attente', 'assignee') ORDER BY o.created_at, o.id LIMIT ${BOARD_SIZE + 1}`,
+      );
+      return { orders: rows.slice(0, BOARD_SIZE), truncated: rows.length > BOARD_SIZE };
+    }));
+  });
+
   router.get('/:id', async (req, res) => {
     const orderId = id.parse(req.params.id);
     res.json(await withContext(pool, contextOf(req.account!), (c) => findOrder(c, orderId)));
@@ -191,9 +206,12 @@ export function ordersRouter(pool: pg.Pool): Router {
 
   router.post('/:id/assign', async (req, res) => {
     const orderId = id.parse(req.params.id);
-    const { driverId } = assignSchema.parse(req.body);
+    const { driverId, onlyIfNotStarted } = assignSchema.parse(req.body);
     res.json(await withContext(pool, contextOf(req.account!), async (c) => {
       const status = await lockOrder(c, orderId);
+      if (onlyIfNotStarted && status !== 'en_attente' && status !== 'assignee') {
+        throw new HttpError(409, 'Ce colis vient d’être pris en charge : le tableau a été actualisé.');
+      }
       if (['livree', 'retournee', 'annulee'].includes(status)) {
         throw new HttpError(409, 'Cette commande est terminée.');
       }

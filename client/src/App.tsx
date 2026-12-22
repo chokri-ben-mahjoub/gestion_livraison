@@ -7,6 +7,7 @@ import { Avatar, buttonClass } from './components/ui';
 import Accueil from './pages/Accueil';
 import Entreprises from './pages/admin/Entreprises';
 import Plans from './pages/admin/Plans';
+import Affectation from './pages/Affectation';
 import Caisse from './pages/Caisse';
 import CommandeDetail from './pages/CommandeDetail';
 import Commandes from './pages/Commandes';
@@ -135,6 +136,7 @@ export default function App() {
               <Route path="/inscription" element={<Visitor><Inscription /></Visitor>} />
               <Route path="/espace" element={<Only role="company_admin"><TableauDeBord /></Only>} />
               <Route path="/commandes" element={<Only role="company_admin"><Commandes /></Only>} />
+              <Route path="/commandes/affectation" element={<Only role="company_admin"><Affectation /></Only>} />
               <Route path="/commandes/etiquettes" element={<Only role="company_admin"><Etiquettes /></Only>} />
               <Route path="/commandes/:id" element={<Only role="company_admin"><CommandeDetail /></Only>} />
               <Route path="/commandes/:id/imprimer" element={<Only role="company_admin"><Impression /></Only>} />

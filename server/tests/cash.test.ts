@@ -116,3 +116,22 @@ describe('indicatif WhatsApp', () => {
     expect((await save(driver.token, '33')).status).toBe(403);
   });
 });
+
+describe('tableau d’affectation', () => {
+  const board = async () => (await get(admin, '/orders/board')).body;
+  const assign = (id: string, driverId: string | null) =>
+    post(admin, `/orders/${id}/assign`, { driverId, onlyIfNotStarted: true });
+
+  it('liste les commandes déplaçables et refuse un colis déjà récupéré', async () => {
+    const id = await order(5, false);
+    const before = await board();
+    expect(before.orders.map((o: { id: string }) => o.id)).toContain(id);
+    expect(before.truncated).toBe(false);
+    expect((await assign(id, null)).body.status).toBe('en_attente');
+    expect((await assign(id, driver.id)).body.status).toBe('assignee');
+    await post(driver.token, `/courses/${id}/status`, { status: 'recuperee' });
+    expect((await assign(id, driver.id)).status).toBe(409);
+    expect((await board()).orders.map((o: { id: string }) => o.id)).not.toContain(id);
+    expect((await get(other, '/orders/board')).body.orders).toHaveLength(0);
+  });
+});
