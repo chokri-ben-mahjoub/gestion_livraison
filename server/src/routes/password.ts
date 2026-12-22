@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import type pg from 'pg';
 import { z } from 'zod';
 import { config } from '../config.js';
@@ -9,6 +8,7 @@ import { withContext } from '../db/pool.js';
 import { HttpError } from '../errors.js';
 import type { Mailer } from '../mailer.js';
 import { contextOf, requireAuth } from '../middleware/auth.js';
+import { limit } from '../rateLimit.js';
 import { email, newPassword } from '../validation.js';
 
 const forgotSchema = z.object({ email });
@@ -19,10 +19,7 @@ const changeSchema = z.object({
 });
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-const limit = (max: number) => rateLimit({
-  windowMs: 15 * 60_000, limit: max, standardHeaders: 'draft-8', legacyHeaders: false,
-  message: { message: 'Trop de tentatives. Réessayez dans quelques minutes.' },
-});
+const attempts = (max: number) => limit(max, 'Trop de tentatives. Réessayez dans quelques minutes.');
 
 export function passwordRouter(
   pool: pg.Pool,
@@ -32,7 +29,7 @@ export function passwordRouter(
   const router = Router();
 
   // Réponse identique et immédiate que le compte existe ou non.
-  router.post('/forgot', limit(5), async (req, res) => {
+  router.post('/forgot', ...attempts(5), async (req, res) => {
     const data = forgotSchema.parse(req.body);
     const token = randomBytes(32).toString('hex');
     const { rows } = await pool.query('SELECT * FROM auth_request_reset($1, $2)', [data.email, sha256(token)]);
@@ -47,7 +44,7 @@ export function passwordRouter(
     }).catch((error) => console.error('Envoi de l’e-mail impossible :', error.message));
   });
 
-  router.post('/reset', limit(10), async (req, res) => {
+  router.post('/reset', ...attempts(10), async (req, res) => {
     const data = resetSchema.parse(req.body);
     const hash = await bcrypt.hash(data.password, 12);
     const { rows } = await pool.query('SELECT auth_reset_password($1, $2) AS done', [sha256(data.token), hash]);
@@ -55,7 +52,7 @@ export function passwordRouter(
     res.status(204).end();
   });
 
-  router.post('/change', limit(10), requireAuth(pool), async (req, res) => {
+  router.post('/change', ...attempts(10), requireAuth(pool), async (req, res) => {
     const data = changeSchema.parse(req.body);
     const context = contextOf(req.account!);
     const current = await withContext(pool, context,

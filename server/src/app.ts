@@ -48,12 +48,6 @@ export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
   app.use('/api/dashboard', dashboardRouter(pool));
   app.use('/api/admin', adminRouter(pool));
 
-  // DIAGNOSTIC TEMPORAIRE : à retirer.
-  app.get('/api/diag-ip', (req, res) => {
-    const h = req.headers;
-    res.json({ ip: req.ip, xff: h['x-forwarded-for'], cf: h['cf-connecting-ip'], real: h['x-real-ip'], vercel: h['x-vercel-forwarded-for'], tc: h['true-client-ip'] });
-  });
-
   app.use('/api', (_req, res) => {
     res.status(404).json({ message: 'Ressource introuvable' });
   });

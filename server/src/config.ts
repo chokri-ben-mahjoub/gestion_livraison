@@ -17,6 +17,8 @@ export const config = {
   mailFrom: process.env.MAIL_FROM || 'Livraison <ne-pas-repondre@localhost>',
   host: process.env.HOST ?? '127.0.0.1',
   /** Nombre de proxys inverses devant l'API (pour connaître l'adresse réelle du client). */
+  /** Render définit cette variable : ses en-têtes d’adresse sont alors fiables. */
+  onRender: process.env.RENDER === 'true',
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   dbHost: process.env.DB_HOST ?? '127.0.0.1',
   dbPort: Number(process.env.DB_PORT ?? 5432),

@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import type pg from 'pg';
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
+import { limit } from '../rateLimit.js';
 
 const number = z.string().trim().toUpperCase().regex(/^LV[0-9A-F]{12}$/);
 const notFound = () => new HttpError(404, 'Aucune livraison ne correspond à ce numéro.');
@@ -10,10 +10,7 @@ const notFound = () => new HttpError(404, 'Aucune livraison ne correspond à ce 
 /** Suivi sans compte. Le débit est limité pour empêcher d'essayer des numéros en série. */
 export function trackRouter(pool: pg.Pool): Router {
   const router = Router();
-  router.use(rateLimit({
-    windowMs: 15 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
-    message: { message: 'Trop de recherches. Réessayez dans quelques minutes.' },
-  }));
+  router.use(limit(60, 'Trop de recherches. Réessayez dans quelques minutes.'));
 
   router.get('/:number', async (req, res) => {
     const parsed = number.safeParse(req.params.number);

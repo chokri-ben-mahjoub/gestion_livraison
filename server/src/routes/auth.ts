@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -9,6 +8,7 @@ import { config } from '../config.js';
 import { withContext } from '../db/pool.js';
 import { HttpError } from '../errors.js';
 import type { Mailer } from '../mailer.js';
+import { limit } from '../rateLimit.js';
 import { passwordRouter } from './password.js';
 import { sendVerification, verificationRouter } from './verification.js';
 import { assertAllowed, contextOf, findAccount, requireAuth, type Account } from '../middleware/auth.js';
@@ -35,10 +35,7 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 
 export function authRouter(pool: pg.Pool, mailer: Mailer): Router {
   const router = Router();
-  const limiter = rateLimit({
-    windowMs: 15 * 60_000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
-    message: { message: 'Trop de tentatives. Réessayez dans quelques minutes.' },
-  });
+  const limiter = limit(20, 'Trop de tentatives. Réessayez dans quelques minutes.');
 
   async function openSession(res: Response, userId: string) {
     const account = await findAccount(pool, userId);
@@ -78,7 +75,7 @@ export function authRouter(pool: pg.Pool, mailer: Mailer): Router {
     };
   }
 
-  router.post('/register', limiter, async (req, res) => {
+  router.post('/register', ...limiter, async (req, res) => {
     const data = registerSchema.parse(req.body);
     const hash = await bcrypt.hash(data.password, 12);
     try {
@@ -95,7 +92,7 @@ export function authRouter(pool: pg.Pool, mailer: Mailer): Router {
     res.status(201).json({ email: data.email.toLowerCase() });
   });
 
-  router.post('/login', limiter, async (req, res) => {
+  router.post('/login', ...limiter, async (req, res) => {
     const data = loginSchema.parse(req.body);
     const { rows } = await pool.query('SELECT * FROM auth_find_user($1)', [data.email]);
     const found = rows[0];
