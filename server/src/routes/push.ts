@@ -17,7 +17,13 @@ const subscriptionSchema = z.object({
   keys: z.object({ p256dh: key, auth: key }),
   // Faux lors des reprises silencieuses à l'ouverture de la page.
   confirm: z.boolean().default(false),
+  lang: z.enum(['fr', 'ar']).default('fr'),
 });
+
+const welcome = {
+  fr: { title: 'Notifications activées', body: 'Vos nouvelles courses s’afficheront ici.' },
+  ar: { title: 'تم تفعيل الإشعارات', body: 'ستظهر مهامك الجديدة هنا.' },
+};
 
 export function pushRouter(pool: pg.Pool, send: PushSender): Router {
   const router = Router();
@@ -30,9 +36,9 @@ export function pushRouter(pool: pg.Pool, send: PushSender): Router {
   router.post('/subscribe', async (req, res) => {
     const data = subscriptionSchema.parse(req.body);
     await withContext(pool, contextOf(req.account!), (c) => c.query(
-      'SELECT save_push_subscription($1, $2, $3)', [data.endpoint, data.keys.p256dh, data.keys.auth]));
+      'SELECT save_push_subscription($1, $2, $3, $4)', [data.endpoint, data.keys.p256dh, data.keys.auth, data.lang]));
     if (data.confirm) {
-      await send(data, { title: 'Notifications activées', body: 'Vos nouvelles courses s’afficheront ici.', url: '/courses' })
+      await send(data, { ...welcome[data.lang], url: '/courses' })
         .catch((error) => console.error('Notification non envoyée', error.statusCode ?? error));
     }
     res.status(204).end();

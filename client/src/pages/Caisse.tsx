@@ -4,6 +4,7 @@ import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
 import { Avatar, buttonClass, ErrorMessage } from '../components/ui';
 import { useMoney } from '../orders';
+import { locale, t } from '../i18n';
 
 interface Due {
   id: string;
@@ -20,8 +21,8 @@ interface Remittance {
   createdAt: string;
 }
 
-const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-const count = (n: number) => `${n} colis`;
+const dateTime = (value: string) => new Date(value).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+const count = (n: number) => t('{n} colis', { n });
 
 function Carte({ due }: { due: Due }) {
   const queryClient = useQueryClient();
@@ -43,7 +44,7 @@ function Carte({ due }: { due: Due }) {
         <p className="text-2xl font-extrabold tracking-tight whitespace-nowrap">{money(due.total)}</p>
       </div>
       <details>
-        <summary className="cursor-pointer text-sm font-semibold text-brand-700">Voir le détail</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-brand-700">{t('Voir le détail')}</summary>
         <ul className="mt-2 divide-y divide-slate-100 text-sm">
           {due.orders.map((o) => (
             <li key={o.id} className="flex items-start justify-between gap-3 py-2">
@@ -59,10 +60,8 @@ function Carte({ due }: { due: Due }) {
       <ErrorMessage>{settle.error?.message}</ErrorMessage>
       {/* La clé referme la question si le montant change pendant qu'elle est affichée. */}
       <ConfirmButton key={due.total} className={buttonClass} disabled={settle.isPending}
-        question={`Avez-vous reçu ${money(due.total)} de ${due.fullName} ?`}
-        onConfirm={() => settle.mutate()}>
-        Valider la remise
-      </ConfirmButton>
+        question={t('Avez-vous reçu {montant} de {nom} ?', { montant: money(due.total), nom: due.fullName })}
+        onConfirm={() => settle.mutate()}>{t('Valider la remise')}</ConfirmButton>
     </li>
   );
 }
@@ -79,14 +78,14 @@ export default function Caisse() {
   return (
     <section className="space-y-5">
       <div>
-        <h1 className="page-title">Caisse</h1>
-        {data && <p className="text-slate-600">À recevoir des livreurs : <strong>{money(String(total))}</strong></p>}
+        <h1 className="page-title">{t('Caisse')}</h1>
+        {data && <p className="text-slate-600">{t('À recevoir des livreurs :')}{' '}<strong>{money(String(total))}</strong></p>}
       </div>
       <ErrorMessage>{error?.message}</ErrorMessage>
-      {!data ? (!error && <p>Chargement…</p>) : (
+      {!data ? (!error && <p>{t('Chargement…')}</p>) : (
         <>
           {data.drivers.length === 0 ? (
-            <p className="card text-slate-600">Rien à encaisser pour le moment.</p>
+            <p className="card text-slate-600">{t('Rien à encaisser pour le moment.')}</p>
           ) : (
             <ul className="grid items-start gap-4 lg:grid-cols-2">
               {data.drivers.map((due) => <Carte key={due.id} due={due} />)}
@@ -94,15 +93,15 @@ export default function Caisse() {
           )}
 
           <div className="card">
-            <h2 className="mb-3 font-bold">Dernières remises</h2>
-            {data.history.length === 0 ? <p className="text-sm text-slate-600">Aucune remise enregistrée.</p> : (
+            <h2 className="mb-3 font-bold">{t('Dernières remises')}</h2>
+            {data.history.length === 0 ? <p className="text-sm text-slate-600">{t('Aucune remise enregistrée.')}</p> : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {data.history.map((r) => (
                   <li key={r.id} className="flex items-start justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="font-semibold break-words">{r.driverName}</p>
                       <p className="break-words text-slate-500">
-                        {dateTime(r.createdAt)} · {count(r.orderCount)}{r.receivedBy && ` · reçu par ${r.receivedBy}`}
+                        {dateTime(r.createdAt)} · {count(r.orderCount)}{r.receivedBy && t(' · reçu par {nom}', { nom: r.receivedBy })}
                       </p>
                     </div>
                     <span className="font-bold whitespace-nowrap">{money(r.amount)}</span>

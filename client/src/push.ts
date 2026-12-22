@@ -1,4 +1,5 @@
 import { authRequest } from './api';
+import { lang, t } from './i18n';
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
@@ -13,7 +14,7 @@ const bytes = (base64url: string) =>
 /** Abonne cet appareil ; `confirm` demande une notification de bienvenue. */
 export async function enablePush(confirm: boolean): Promise<void> {
   if (await Notification.requestPermission() !== 'granted') {
-    throw new Error('Autorisez les notifications pour ce site dans les réglages du navigateur.');
+    throw new Error(t('Autorisez les notifications pour ce site dans les réglages du navigateur.'));
   }
   const { publicKey } = await authRequest<{ publicKey: string }>('/push/key');
   const key = bytes(publicKey);
@@ -26,7 +27,7 @@ export async function enablePush(confirm: boolean): Promise<void> {
     subscription = null;
   }
   subscription ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await authRequest('/push/subscribe', { ...subscription.toJSON(), confirm });
+  await authRequest('/push/subscribe', { ...subscription.toJSON(), confirm, lang });
 }
 
 export async function disablePush(): Promise<void> {

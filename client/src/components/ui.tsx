@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import { translateError } from '../i18n';
 
 export const buttonClass =
   'inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-brand-600 to-brand-500 px-5 py-2.5 font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:from-brand-700 hover:to-brand-600 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55';
@@ -29,7 +30,9 @@ export function Select({ label, children, ...props }: { label: string } & Select
 
 export function ErrorMessage({ children }: { children: ReactNode }) {
   return children ? (
-    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{children}</p>
+    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+      {typeof children === 'string' ? translateError(children) : children}
+    </p>
   ) : null;
 }
 

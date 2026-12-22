@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
+import { locale, t } from '../i18n';
 
 export interface Position { latitude: number; longitude: number; updatedAt: string }
 
@@ -24,7 +25,7 @@ export default function CarteSuivi({ position }: { position: Position }) {
       referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(created);
-    map.current = { map: created, marker: L.marker([0, 0], { icon, title: 'Livreur', alt: 'Livreur' }).addTo(created) };
+    map.current = { map: created, marker: L.marker([0, 0], { icon, title: t('Livreur'), alt: t('Livreur') }).addTo(created) };
     return () => { created.remove(); map.current = null; };
   }, []);
 
@@ -35,9 +36,8 @@ export default function CarteSuivi({ position }: { position: Position }) {
 
   return (
     <figure className="space-y-1.5">
-      <div ref={element} className="relative z-0 h-64 overflow-hidden rounded-xl border border-slate-200" />
-      <figcaption className="text-xs text-slate-600">
-        Position du livreur à {new Date(position.updatedAt).toLocaleTimeString('fr-FR', { timeStyle: 'short' })}
+      <div ref={element} dir="ltr" className="relative z-0 h-64 overflow-hidden rounded-xl border border-slate-200" />
+      <figcaption className="text-xs text-slate-600">{t('Position du livreur à')}{' '}{new Date(position.updatedAt).toLocaleTimeString(locale, { timeStyle: 'short' })}
       </figcaption>
     </figure>
   );

@@ -4,6 +4,7 @@ import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import ResendVerification from '../components/ResendVerification';
 import { buttonClass, ErrorMessage, Field } from '../components/ui';
+import { t } from '../i18n';
 
 export default function Connexion() {
   const { signIn } = useAuth();
@@ -28,15 +29,14 @@ export default function Connexion() {
 
   return (
     <form onSubmit={submit} className="auth-card space-y-4">
-      <h1 className="page-title">Connexion</h1>
+      <h1 className="page-title">{t('Connexion')}</h1>
       <ErrorMessage>{error}</ErrorMessage>
       {unverified && <ResendVerification key={unverified} email={unverified} />}
-      <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
-      <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" required />
-      <button className={`${buttonClass} w-full`} disabled={busy}>Se connecter</button>
-      <Link to="/mot-de-passe-oublie" className="block text-sm link">Mot de passe oublié ?</Link>
-      <p className="text-sm text-slate-600">
-        Pas encore de compte ? <Link to="/inscription" className="link">Inscrire mon entreprise</Link>
+      <Field label={t('Adresse e-mail')} name="email" type="email" autoComplete="email" required />
+      <Field label={t('Mot de passe')} name="password" type="password" autoComplete="current-password" required />
+      <button className={`${buttonClass} w-full`} disabled={busy}>{t('Se connecter')}</button>
+      <Link to="/mot-de-passe-oublie" className="block text-sm link">{t('Mot de passe oublié ?')}</Link>
+      <p className="text-sm text-slate-600">{t('Pas encore de compte ?')}{' '}<Link to="/inscription" className="link">{t('Inscrire mon entreprise')}</Link>
       </p>
     </form>
   );

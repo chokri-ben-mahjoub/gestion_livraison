@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { authRequest } from '../api';
 import { useAuth } from '../auth';
 import { ErrorMessage } from './ui';
+import { t } from '../i18n';
 
 const INTERVAL = 15_000;
 
@@ -38,10 +39,10 @@ export default function PartagePosition({ delivering }: { delivering: boolean })
     }, (e) => {
       setSent(false);
       setError(e.code === e.PERMISSION_DENIED
-        ? 'Autorisez la localisation pour ce site dans les réglages du navigateur.'
-        : 'Position introuvable pour le moment.');
+        ? t('Autorisez la localisation pour ce site dans les réglages du navigateur.')
+        : t('Position introuvable pour le moment.'));
     }, { enableHighAccuracy: true, maximumAge: 10_000 });
-    if (watch === undefined) setError('Ce téléphone ne permet pas la localisation.');
+    if (watch === undefined) setError(t('Ce téléphone ne permet pas la localisation.'));
     const timer = setInterval(send, INTERVAL);
 
     // Écran allumé : un téléphone en veille n'envoie plus sa position.
@@ -67,15 +68,13 @@ export default function PartagePosition({ delivering }: { delivering: boolean })
 
   return (
     <div className="card space-y-2">
-      <label className="flex items-center justify-between gap-3 font-semibold">
-        Partager ma position avec le client
-        <input type="checkbox" role="switch" className="size-5 shrink-0 accent-brand-600" checked={enabled}
+      <label className="flex items-center justify-between gap-3 font-semibold">{t('Partager ma position avec le client')}<input type="checkbox" role="switch" className="size-5 shrink-0 accent-brand-600" checked={enabled}
           onChange={(e) => toggle(e.target.checked)} />
       </label>
       <p className="text-sm text-slate-600">
-        {!enabled ? 'Le client verra où vous êtes pendant la livraison de son colis.'
-          : !delivering ? 'Le partage démarrera quand vous partirez en livraison.'
-            : sent ? '● Position partagée. Gardez cette page ouverte.' : 'Recherche de votre position…'}
+        {!enabled ? t('Le client verra où vous êtes pendant la livraison de son colis.')
+          : !delivering ? t('Le partage démarrera quand vous partirez en livraison.')
+            : sent ? t('● Position partagée. Gardez cette page ouverte.') : t('Recherche de votre position…')}
       </p>
       <ErrorMessage>{error}</ErrorMessage>
     </div>

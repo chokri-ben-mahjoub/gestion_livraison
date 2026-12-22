@@ -4,6 +4,7 @@ import type { User } from './api';
 import { useAuth } from './auth';
 import Icon, { type IconName } from './components/Icon';
 import { Avatar, buttonClass } from './components/ui';
+import Langue from './components/Langue';
 import Accueil from './pages/Accueil';
 import Entreprises from './pages/admin/Entreprises';
 import Plans from './pages/admin/Plans';
@@ -23,6 +24,7 @@ import Reinitialisation from './pages/Reinitialisation';
 import Suivi from './pages/Suivi';
 import TableauDeBord from './pages/TableauDeBord';
 import Verification from './pages/Verification';
+import { t } from './i18n';
 
 const Rapports = lazy(() => import('./pages/Rapports'));
 
@@ -35,9 +37,9 @@ const home: Record<Role, string> = {
   super_admin: '/admin/entreprises',
 };
 const menu: Record<Role, [string, string, IconName][]> = {
-  company_admin: [['/espace', 'Tableau de bord', 'home'], ['/commandes', 'Commandes', 'box'], ['/livreurs', 'Livreurs', 'truck'], ['/caisse', 'Caisse', 'cash'], ['/rapports', 'Rapports', 'route']],
+  company_admin: [['/espace', t('Tableau de bord'), 'home'], ['/commandes', t('Commandes'), 'box'], ['/livreurs', t('Livreurs'), 'truck'], ['/caisse', t('Caisse'), 'cash'], ['/rapports', t('Rapports'), 'route']],
   driver: [],
-  super_admin: [['/admin/entreprises', 'Entreprises', 'building'], ['/admin/plans', 'Plans', 'tag']],
+  super_admin: [['/admin/entreprises', t('Entreprises'), 'building'], ['/admin/plans', t('Plans'), 'tag']],
 };
 
 /** Page réservée aux visiteurs non connectés. */
@@ -63,9 +65,7 @@ function Logo() {
     <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
       <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand-600 to-sky-500 text-white shadow-lg shadow-brand-600/30">
         <Icon name="truck" />
-      </span>
-      Livraison
-    </Link>
+      </span>{t('Livraison')}</Link>
   );
 }
 
@@ -84,7 +84,7 @@ export default function App() {
   return (
     <div className="min-h-screen">
       {side && (
-        <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200/80 bg-white p-4 lg:flex print:hidden">
+        <aside className="fixed inset-y-0 start-0 z-20 hidden w-64 flex-col border-e border-slate-200/80 bg-white p-4 lg:flex print:hidden">
           <div className="px-2 py-2"><Logo /></div>
           <nav className="mt-6 space-y-1">
             {links.map(([to, label, icon]) => (
@@ -92,6 +92,7 @@ export default function App() {
             ))}
           </nav>
           <div className="mt-auto space-y-1 border-t border-slate-100 pt-4">
+            <Langue className="w-full text-start" />
             <div className="flex items-center gap-3 px-2 pb-2">
               <Avatar name={session!.user.fullName} />
               <div className="min-w-0 text-sm">
@@ -99,39 +100,40 @@ export default function App() {
                 <p className="truncate text-slate-500">{session!.company?.name ?? session!.user.email}</p>
               </div>
             </div>
-            <NavLink to="/compte" className={sideClass}><Icon name="user" />Mon compte</NavLink>
+            <NavLink to="/compte" className={sideClass}><Icon name="user" />{t('Mon compte')}</NavLink>
             <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">
-              <Icon name="logout" />Se déconnecter
-            </button>
+              <Icon name="logout" />{t('Se déconnecter')}</button>
           </div>
         </aside>
       )}
 
-      <div className={side ? 'lg:pl-64 print:pl-0' : ''}>
+      <div className={side ? 'lg:ps-64 print:ps-0' : ''}>
         <header className={`sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur-lg print:hidden ${side ? 'lg:hidden' : ''}`}>
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
             <Logo />
             {session ? (
               <div className="flex gap-1">
-                <Link to="/compte" aria-label="Mon compte" className="rounded-xl p-2.5 text-slate-600 hover:bg-slate-100">
+                <Langue />
+                <Link to="/compte" aria-label={t('Mon compte')} className="rounded-xl p-2.5 text-slate-600 hover:bg-slate-100">
                   <Icon name="user" />
                 </Link>
-                <button onClick={signOut} aria-label="Se déconnecter" className="rounded-xl p-2.5 text-slate-600 hover:bg-slate-100">
+                <button onClick={signOut} aria-label={t('Se déconnecter')} className="rounded-xl p-2.5 text-slate-600 hover:bg-slate-100">
                   <Icon name="logout" />
                 </button>
               </div>
             ) : !loading && (
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Link to="/suivi" className="hidden rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100 sm:block">Suivre un colis</Link>
-                <Link to="/connexion" className="rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">Connexion</Link>
-                <Link to="/inscription" className={`${buttonClass} hidden sm:inline-flex`}>Essai gratuit</Link>
+                <Langue />
+                <Link to="/suivi" className="hidden rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100 sm:block">{t('Suivre un colis')}</Link>
+                <Link to="/connexion" className="rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">{t('Connexion')}</Link>
+                <Link to="/inscription" className={`${buttonClass} max-sm:hidden`}>{t('Essai gratuit')}</Link>
               </div>
             )}
           </div>
         </header>
 
         <main className={`mx-auto max-w-6xl px-4 py-8 lg:px-8 print:m-0 print:max-w-none print:p-0 ${side ? 'pb-28 lg:pb-10' : ''}`}>
-          {loading ? <p className="text-slate-500">Chargement…</p> : (
+          {loading ? <p className="text-slate-500">{t('Chargement…')}</p> : (
             <Routes>
               <Route path="/" element={<Visitor><Accueil /></Visitor>} />
               <Route path="/connexion" element={<Visitor><Connexion /></Visitor>} />
@@ -144,7 +146,7 @@ export default function App() {
               <Route path="/commandes/:id/imprimer" element={<Only role="company_admin"><Impression /></Only>} />
               <Route path="/livreurs" element={<Only role="company_admin"><Livreurs /></Only>} />
               <Route path="/caisse" element={<Only role="company_admin"><Caisse /></Only>} />
-              <Route path="/rapports" element={<Only role="company_admin"><Suspense fallback={<p>Chargement…</p>}><Rapports /></Suspense></Only>} />
+              <Route path="/rapports" element={<Only role="company_admin"><Suspense fallback={<p>{t('Chargement…')}</p>}><Rapports /></Suspense></Only>} />
               <Route path="/courses" element={<Only role="driver"><MesCourses /></Only>} />
               <Route path="/admin/entreprises" element={<Only role="super_admin"><Entreprises /></Only>} />
               <Route path="/admin/plans" element={<Only role="super_admin"><Plans /></Only>} />
@@ -153,7 +155,7 @@ export default function App() {
               <Route path="/reinitialisation" element={<Reinitialisation />} />
               <Route path="/verification" element={<Verification />} />
               <Route path="/suivi/:numero?" element={<Suivi />} />
-              <Route path="*" element={<p>Page introuvable.</p>} />
+              <Route path="*" element={<p>{t('Page introuvable.')}</p>} />
             </Routes>
           )}
         </main>

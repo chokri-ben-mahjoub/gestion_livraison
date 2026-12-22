@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { authRequest } from '../api';
 import { secondaryButtonClass } from './ui';
+import { t } from '../i18n';
 
 export interface Contact { recipientName: string; deliveryAddress: string; deliveryCity: string }
 
@@ -17,13 +18,13 @@ export default function CarnetAdresses({ phone, onPick }: { phone: string; onPic
 
   return (
     <div role="status" className="space-y-2 rounded-xl border border-brand-300 bg-brand-50 p-3 sm:col-span-2">
-      <p className="text-sm font-semibold">Client déjà connu</p>
+      <p className="text-sm font-semibold">{t('Client déjà connu')}</p>
       {data.map((contact) => (
         <div key={Object.values(contact).join('|')} className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="min-w-0 break-words">
             {contact.recipientName} · {contact.deliveryAddress}, {contact.deliveryCity}
           </span>
-          <button type="button" className={secondaryButtonClass} onClick={() => onPick(contact)}>Utiliser</button>
+          <button type="button" className={secondaryButtonClass} onClick={() => onPick(contact)}>{t('Utiliser')}</button>
         </div>
       ))}
     </div>

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router';
 import { request } from '../api';
 import { buttonClass, ErrorMessage, Field } from '../components/ui';
+import { t } from '../i18n';
 
 export default function MotDePasseOublie() {
   const send = useMutation({ mutationFn: (body: object) => request('/auth/password/forgot', body) });
@@ -14,19 +15,17 @@ export default function MotDePasseOublie() {
 
   return (
     <section className="auth-card space-y-4">
-      <h1 className="page-title">Mot de passe oublié</h1>
+      <h1 className="page-title">{t('Mot de passe oublié')}</h1>
       {send.isSuccess ? (
-        <p role="status">
-          Si un compte existe avec cette adresse, un e-mail contenant un lien valable une heure vient d’être envoyé.
-        </p>
+        <p role="status">{t('Si un compte existe avec cette adresse, un e-mail contenant un lien valable une heure vient d’être envoyé.')}</p>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <ErrorMessage>{send.error?.message}</ErrorMessage>
-          <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
-          <button className={`${buttonClass} w-full`} disabled={send.isPending}>Recevoir un lien</button>
+          <Field label={t('Adresse e-mail')} name="email" type="email" autoComplete="email" required />
+          <button className={`${buttonClass} w-full`} disabled={send.isPending}>{t('Recevoir un lien')}</button>
         </form>
       )}
-      <Link to="/connexion" className="block text-sm link">Retour à la connexion</Link>
+      <Link to="/connexion" className="block text-sm link">{t('Retour à la connexion')}</Link>
     </section>
   );
 }

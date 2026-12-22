@@ -10,8 +10,9 @@ import StatusBadge from '../components/StatusBadge';
 import WhatsAppButton from '../components/WhatsAppButton';
 import { ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
 import { actions, statusInfo, useDrivers, useMoney, type OrderDetail } from '../orders';
+import { locale, t } from '../i18n';
 
-const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+const dateTime = (value: string) => new Date(value).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 
 export default function CommandeDetail() {
   const { id } = useParams();
@@ -43,46 +44,42 @@ export default function CommandeDetail() {
   });
 
   if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
-  if (!order) return <p>Chargement…</p>;
+  if (!order) return <p>{t('Chargement…')}</p>;
 
   const open = !['livree', 'retournee', 'annulee'].includes(order.status);
   const editable = order.status === 'en_attente' || order.status === 'assignee';
   const details: [string, string | null][] = [
-    ['Destinataire', order.recipientName],
-    ['Téléphone', order.recipientPhone],
-    ['Adresse de retrait', order.pickupAddress],
-    ['Adresse de livraison', `${order.deliveryAddress}, ${order.deliveryCity}`],
-    ['Date prévue', order.scheduledDate && new Date(`${order.scheduledDate}T00:00:00`).toLocaleDateString('fr-FR')],
-    ['À encaisser', money(order.amountToCollect)],
-    ['Frais de livraison', money(order.deliveryFee)],
-    ['Contenu', order.packageDetails],
-    ['Notes internes', order.notes],
+    [t('Destinataire'), order.recipientName],
+    [t('Téléphone'), order.recipientPhone],
+    [t('Adresse de retrait'), order.pickupAddress],
+    [t('Adresse de livraison'), `${order.deliveryAddress}, ${order.deliveryCity}`],
+    [t('Date prévue'), order.scheduledDate && new Date(`${order.scheduledDate}T00:00:00`).toLocaleDateString(locale)],
+    [t('À encaisser'), money(order.amountToCollect)],
+    [t('Frais de livraison'), money(order.deliveryFee)],
+    [t('Contenu'), order.packageDetails],
+    [t('Notes internes'), order.notes],
   ];
 
   return (
     <section className="space-y-5">
-      <Link to="/commandes" className="text-sm link">← Toutes les commandes</Link>
+      <Link to="/commandes" className="text-sm link">{t('← Toutes les commandes')}</Link>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-xl font-bold sm:text-2xl">{order.trackingNumber}</h1>
         <StatusBadge status={order.status} />
-        <Link to={`/suivi/${order.trackingNumber}`} target="_blank" className="text-sm link">
-          Page de suivi client
-        </Link>
+        <Link to={`/suivi/${order.trackingNumber}`} target="_blank" className="text-sm link">{t('Page de suivi client')}</Link>
       </div>
 
       <div className="card flex flex-wrap items-center gap-5">
         <QrCode value={trackingUrl(order.trackingNumber)} className="size-28 rounded-xl border border-slate-200" />
         <div className="min-w-0 flex-1 space-y-3">
-          <p className="text-sm text-slate-600">Le QR code ouvre la page de suivi du client.</p>
+          <p className="text-sm text-slate-600">{t('Le QR code ouvre la page de suivi du client.')}</p>
           <div className="flex flex-wrap gap-2">
             <WhatsAppButton phone={order.recipientPhone} recipientName={order.recipientName}
               trackingNumber={order.trackingNumber} />
             <Link to={`/commandes/${order.id}/imprimer`} className={secondaryButtonClass}>
-              <Icon name="printer" className="size-4" /> Bon de livraison
-            </Link>
+              <Icon name="printer" className="size-4" />{' '}{t('Bon de livraison')}</Link>
             <Link to={`/commandes/${order.id}/imprimer?format=etiquette`} className={secondaryButtonClass}>
-              <Icon name="qr" className="size-4" /> Étiquette colis
-            </Link>
+              <Icon name="qr" className="size-4" />{' '}{t('Étiquette colis')}</Link>
           </div>
         </div>
       </div>
@@ -100,7 +97,7 @@ export default function CommandeDetail() {
             ))}
           </dl>
           {editable && (
-            <button className={`${secondaryButtonClass} mt-4`} onClick={() => setEditing(true)}>Modifier</button>
+            <button className={`${secondaryButtonClass} mt-4`} onClick={() => setEditing(true)}>{t('Modifier')}</button>
           )}
         </div>
       )}
@@ -108,19 +105,19 @@ export default function CommandeDetail() {
       {open && (
         <div className="space-y-4 card">
           <ErrorMessage>{change.error?.message}</ErrorMessage>
-          <Select label="Livreur" value={order.driverId ?? ''} disabled={change.isPending}
+          <Select label={t('Livreur')} value={order.driverId ?? ''} disabled={change.isPending}
             onChange={(e) => change.mutate({ path: 'assign', body: { driverId: e.target.value || null } })}>
-            {editable && <option value="">Sans livreur</option>}
+            {editable && <option value="">{t('Sans livreur')}</option>}
             {drivers.data?.drivers
               .filter((d) => d.isActive || d.id === order.driverId)
               .map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
           </Select>
-          <Field label="Commentaire sur le changement de statut (facultatif)" value={note}
+          <Field label={t('Commentaire sur le changement de statut (facultatif)')} value={note}
             maxLength={500} onChange={(e) => setNote(e.target.value)} />
           <div className="flex flex-wrap gap-3">
             {actions[order.status]?.map((action) => (
               <ConfirmButton key={action.status} className={secondaryButtonClass} disabled={change.isPending}
-                question={action.status === 'annulee' ? 'Annuler définitivement cette commande ?' : undefined}
+                question={action.status === 'annulee' ? t('Annuler définitivement cette commande ?') : undefined}
                 onConfirm={() => change.mutate({ path: 'status', body: { status: action.status, note } })}>
                 {action.label}
               </ConfirmButton>
@@ -131,8 +128,8 @@ export default function CommandeDetail() {
 
       {photo.data && (
         <figure className="card space-y-3">
-          <h2 className="font-semibold">{order.status === 'livree' ? 'Preuve de livraison' : 'Photo du livreur'}</h2>
-          <img src={photo.data.image} alt={`Colis ${order.trackingNumber} photographié par le livreur`}
+          <h2 className="font-semibold">{order.status === 'livree' ? t('Preuve de livraison') : t('Photo du livreur')}</h2>
+          <img src={photo.data.image} alt={t('Colis {numero} photographié par le livreur', { numero: order.trackingNumber })}
             className="max-h-96 max-w-full rounded-xl border border-slate-200" />
           <figcaption className="text-sm text-slate-600">
             {dateTime(photo.data.takenAt)} · {photo.data.takenBy}
@@ -141,10 +138,10 @@ export default function CommandeDetail() {
       )}
 
       <div className="card">
-        <h2 className="mb-3 font-semibold">Historique</h2>
+        <h2 className="mb-3 font-semibold">{t('Historique')}</h2>
         <ol className="space-y-3">
           {order.history.map((event, index) => (
-            <li key={index} className="border-l-2 border-brand-300 pl-3 text-sm">
+            <li key={index} className="border-s-2 border-brand-300 ps-3 text-sm">
               <p className="font-medium">{statusInfo[event.status].label}</p>
               <p className="text-slate-600">
                 {dateTime(event.changedAt)}{event.changedBy && ` · ${event.changedBy}`}

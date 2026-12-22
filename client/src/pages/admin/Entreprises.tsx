@@ -4,6 +4,7 @@ import { authRequest } from '../../api';
 import ConfirmButton from '../../components/ConfirmButton';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from '../../components/ui';
 import type { AdminPlan } from './Plans';
+import { locale, t } from '../../i18n';
 
 interface AdminCompany {
   id: string;
@@ -23,13 +24,13 @@ interface AdminCompany {
 
 /** L'échéance enregistrée est le lendemain à minuit UTC : on réaffiche le dernier jour inclus. */
 const lastDay = (endsAt: string) => new Date(new Date(endsAt).getTime() - 1).toISOString().slice(0, 10);
-const french = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('fr-FR');
+const french = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(locale);
 
 function subscriptionText(c: AdminCompany): string {
-  if (!c.planName) return 'Aucun abonnement';
-  const kind = c.subscriptionStatus === 'essai' ? 'essai' : 'abonnement';
-  if (!c.endsAt) return `${c.planName} · ${kind} sans échéance`;
-  return `${c.planName} · ${kind} ${c.expired ? 'expiré le' : 'jusqu’au'} ${french(lastDay(c.endsAt))}`;
+  if (!c.planName) return t('Aucun abonnement');
+  const kind = c.subscriptionStatus === 'essai' ? t('essai') : t('abonnement');
+  if (!c.endsAt) return t('{plan} · {type} sans échéance', { plan: c.planName, type: kind });
+  return t(c.expired ? '{plan} · {type} expiré le {date}' : '{plan} · {type} jusqu’au {date}', { plan: c.planName, type: kind, date: french(lastDay(c.endsAt)) });
 }
 
 function Carte({ company, plans }: { company: AdminCompany; plans: AdminPlan[] }) {
@@ -57,55 +58,52 @@ function Carte({ company, plans }: { company: AdminCompany; plans: AdminPlan[] }
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold break-words">{company.name}</h2>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${suspended ? 'bg-red-100 text-red-900' : 'bg-green-100 text-green-900'}`}>
-          {suspended ? 'Suspendue' : 'Active'}
+          {suspended ? t('Suspendue') : t('Active')}
         </span>
       </div>
       <div className="text-sm text-slate-600">
         <p className="break-words">{company.adminEmail}</p>
         <p>{subscriptionText(company)}</p>
-        <p>
-          Livreurs actifs : {company.activeDrivers} · Commandes ce mois-ci : {company.ordersThisMonth} · {company.currency}
+        <p>{t('Livreurs actifs :')}{' '}{company.activeDrivers}{' '}{t('· Commandes ce mois-ci :')}{' '}{company.ordersThisMonth} · {company.currency}
         </p>
-        <p>Inscrite le {new Date(company.createdAt).toLocaleDateString('fr-FR')}</p>
+        <p>{t('Inscrite le')}{' '}{new Date(company.createdAt).toLocaleDateString(locale)}</p>
       </div>
       <ErrorMessage>{change.error?.message}</ErrorMessage>
 
       {editing ? (
         <form onSubmit={submit} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Select label="Plan" name="planId" defaultValue={company.planId ?? ''} required>
-              <option value="" disabled>Choisir</option>
+            <Select label={t('Plan')} name="planId" defaultValue={company.planId ?? ''} required>
+              <option value="" disabled>{t('Choisir')}</option>
               {plans.filter((p) => p.isActive || p.id === company.planId).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </Select>
-            <Select label="Type" name="status" defaultValue="active">
-              <option value="active">Abonnement</option>
-              <option value="essai">Essai</option>
+            <Select label={t('Type')} name="status" defaultValue="active">
+              <option value="active">{t('Abonnement')}</option>
+              <option value="essai">{t('Essai')}</option>
             </Select>
-            <Field label="Valable jusqu’au (vide : sans échéance)" name="endsOn" type="date"
+            <Field label={t('Valable jusqu’au (vide : sans échéance)')} name="endsOn" type="date"
               defaultValue={company.endsAt && !company.expired ? lastDay(company.endsAt) : ''} />
-            <Field label="Devise" name="currency" defaultValue={company.currency} maxLength={3} required />
+            <Field label={t('Devise')} name="currency" defaultValue={company.currency} maxLength={3} required />
           </div>
           <div className="flex flex-wrap gap-3">
-            <button className={buttonClass} disabled={change.isPending}>Enregistrer</button>
-            <button type="button" className={secondaryButtonClass} onClick={() => setEditing(false)}>Annuler</button>
+            <button className={buttonClass} disabled={change.isPending}>{t('Enregistrer')}</button>
+            <button type="button" className={secondaryButtonClass} onClick={() => setEditing(false)}>{t('Annuler')}</button>
           </div>
         </form>
       ) : (
         <div className="flex flex-wrap gap-3">
-          <button className={secondaryButtonClass} onClick={() => setEditing(true)}>Abonnement</button>
+          <button className={secondaryButtonClass} onClick={() => setEditing(true)}>{t('Abonnement')}</button>
           {company.planName && (
             <ConfirmButton className={secondaryButtonClass} disabled={change.isPending}
-              question={`Résilier l’abonnement de ${company.name} ?`}
-              onConfirm={() => change.mutate({ path: '/subscription', method: 'DELETE' })}>
-              Résilier
-            </ConfirmButton>
+              question={t('Résilier l’abonnement de {nom} ?', { nom: company.name })}
+              onConfirm={() => change.mutate({ path: '/subscription', method: 'DELETE' })}>{t('Résilier')}</ConfirmButton>
           )}
           <ConfirmButton key={company.status} className={secondaryButtonClass} disabled={change.isPending}
-            question={suspended ? undefined : `Suspendre ${company.name} ? Ses utilisateurs n’auront plus accès.`}
+            question={suspended ? undefined : t('Suspendre {nom} ? Ses utilisateurs n’auront plus accès.', { nom: company.name })}
             onConfirm={() => change.mutate({ path: '', body: { status: suspended ? 'active' : 'suspendue' }, method: 'PATCH' })}>
-            {suspended ? 'Réactiver' : 'Suspendre'}
+            {suspended ? t('Réactiver') : t('Suspendre')}
           </ConfirmButton>
         </div>
       )}
@@ -126,22 +124,22 @@ export default function Entreprises() {
 
   const error = companies.error ?? plans.error;
   if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
-  if (!companies.data || !plans.data) return <p>Chargement…</p>;
+  if (!companies.data || !plans.data) return <p>{t('Chargement…')}</p>;
 
   const all = companies.data;
   const term = search.trim().toLowerCase();
   const shown = all.filter((c) => `${c.name} ${c.adminEmail ?? ''}`.toLowerCase().includes(term));
   const current = all.filter((c) => c.planName && !c.expired);
   const tiles = [
-    ['Entreprises', all.length],
-    ['Abonnées', current.filter((c) => c.subscriptionStatus === 'active').length],
-    ['En essai', current.filter((c) => c.subscriptionStatus === 'essai').length],
-    ['Suspendues', all.filter((c) => c.status === 'suspendue').length],
+    [t('Entreprises'), all.length],
+    [t('Abonnées'), current.filter((c) => c.subscriptionStatus === 'active').length],
+    [t('En essai'), current.filter((c) => c.subscriptionStatus === 'essai').length],
+    [t('Suspendues'), all.filter((c) => c.status === 'suspendue').length],
   ] as const;
 
   return (
     <section className="space-y-5">
-      <h1 className="page-title">Entreprises</h1>
+      <h1 className="page-title">{t('Entreprises')}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value]) => (
           <div key={label} className="card">
@@ -150,9 +148,9 @@ export default function Entreprises() {
           </div>
         ))}
       </div>
-      <Field label="Rechercher" type="search" placeholder="Nom ou e-mail" value={search}
+      <Field label={t('Rechercher')} type="search" placeholder={t('Nom ou e-mail')} value={search}
         onChange={(e) => setSearch(e.target.value)} />
-      {shown.length === 0 ? <p className="text-slate-600">Aucune entreprise.</p> : (
+      {shown.length === 0 ? <p className="text-slate-600">{t('Aucune entreprise.')}</p> : (
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((company) => <Carte key={company.id} company={company} plans={plans.data} />)}
         </ul>

@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { secondaryButtonClass } from './ui';
+import { t } from '../i18n';
 
 interface InstallEvent extends Event { prompt: () => Promise<unknown> }
 
@@ -36,13 +37,9 @@ export default function InstallerApp() {
           if (!event) return setHelp(true);
           // L'invite ne peut servir qu'une fois.
           void event.prompt().finally(() => change(null));
-        }}>
-        Installer l’application
-      </button>
+        }}>{t('Installer l’application')}</button>
       {help && (
-        <p role="status" className="text-sm text-slate-600">
-          Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».
-        </p>
+        <p role="status" className="text-sm text-slate-600">{t('Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».')}</p>
       )}
     </div>
   );

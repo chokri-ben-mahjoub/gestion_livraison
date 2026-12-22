@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../auth';
 import { disablePush, enablePush, pushSupported } from '../push';
 import { ErrorMessage, secondaryButtonClass } from './ui';
+import { t } from '../i18n';
 
 export default function Notifications() {
   const key = `notifications:${useAuth().session!.user.id}`;
@@ -23,17 +24,17 @@ export default function Notifications() {
   if (!pushSupported()) {
     // Sur iPhone, les notifications n'existent que dans l'application installée.
     return /iPad|iPhone|iPod/.test(navigator.userAgent)
-      ? <p className="text-sm text-slate-600">Installez l’application pour recevoir les notifications.</p>
+      ? <p className="text-sm text-slate-600">{t('Installez l’application pour recevoir les notifications.')}</p>
       : null;
   }
 
   return (
     <div className="space-y-2">
       <ErrorMessage>{toggle.error?.message}</ErrorMessage>
-      {enabled && <p role="status" className="text-sm font-semibold text-green-700">✓ Notifications activées</p>}
+      {enabled && <p role="status" className="text-sm font-semibold text-green-700">{t('✓ Notifications activées')}</p>}
       <button type="button" className={`${secondaryButtonClass} w-full`} disabled={toggle.isPending}
         onClick={() => toggle.mutate(!enabled)}>
-        {enabled ? 'Désactiver les notifications' : 'Me prévenir des nouvelles courses'}
+        {enabled ? t('Désactiver les notifications') : t('Me prévenir des nouvelles courses')}
       </button>
     </div>
   );

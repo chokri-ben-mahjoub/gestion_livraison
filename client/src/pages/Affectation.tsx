@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { authRequest } from '../api';
 import { Avatar, ErrorMessage } from '../components/ui';
 import { useDrivers, useMoney, type Order } from '../orders';
+import { t } from '../i18n';
 
 interface Board { orders: Order[]; truncated: boolean }
 interface Move { orderId: string; driverId: string | null }
@@ -34,19 +35,19 @@ function Carte({ order, targets, onMove }: {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: order.id });
   return (
     <li className={`rounded-xl border border-slate-200 bg-white shadow-xs ${isDragging ? 'opacity-40' : ''}`}>
-      <div ref={setNodeRef} {...attributes} {...listeners} aria-label={`Commande ${order.trackingNumber}, ${order.recipientName}`}
+      <div ref={setNodeRef} {...attributes} {...listeners} aria-label={t('Commande {numero}, {nom}', { numero: order.trackingNumber, nom: order.recipientName })}
         className="cursor-grab touch-manipulation p-3 pb-2 select-none">
         <Contenu order={order} />
       </div>
       <div className="flex items-center gap-2 border-t border-slate-100 px-3 py-2">
         {/* Alternative au glisser, pratique sur téléphone. */}
-        <select aria-label={`Affecter la commande ${order.trackingNumber}`} value={order.driverId ?? WAITING}
+        <select aria-label={t('Affecter la commande {numero}', { numero: order.trackingNumber })} value={order.driverId ?? WAITING}
           onChange={(e) => onMove({ orderId: order.id, driverId: e.target.value === WAITING ? null : e.target.value })}
           className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm">
-          <option value={WAITING}>En attente</option>
+          <option value={WAITING}>{t('En attente')}</option>
           {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <Link to={`/commandes/${order.id}`} className="link text-sm">Détail</Link>
+        <Link to={`/commandes/${order.id}`} className="link text-sm">{t('Détail')}</Link>
       </div>
     </li>
   );
@@ -59,7 +60,7 @@ function Colonne({ id, title, count, children }: { id: string; title: ReactNode;
       className={`flex flex-col gap-3 rounded-2xl border-2 border-dashed p-3 transition md:w-72 md:shrink-0 ${isOver ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-slate-100/60'}`}>
       <h2 className="flex items-center gap-2 px-1">
         {title}
-        <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-600">{count}</span>
+        <span className="ms-auto rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-600">{count}</span>
       </h2>
       <ul className="min-h-20 space-y-2">{children}</ul>
     </section>
@@ -105,13 +106,13 @@ export default function Affectation() {
   const active = drivers.data?.drivers.filter((d) => d.isActive) ?? [];
   const targets = active.map((d) => ({ id: d.id, name: d.fullName }));
   const current = orders.find((o) => o.id === dragged);
-  const name = (column: unknown) => targets.find((t) => t.id === column)?.name ?? 'En attente';
+  const name = (column: unknown) => targets.find((t) => t.id === column)?.name ?? t('En attente');
   const number = (id: unknown) => orders.find((o) => o.id === id)?.trackingNumber ?? '';
   const announcements: Announcements = {
-    onDragStart: ({ active: item }) => `Commande ${number(item.id)} saisie.`,
-    onDragOver: ({ over }) => (over ? `Au-dessus de ${name(over.id)}.` : undefined),
-    onDragEnd: ({ over }) => (over ? `Déposée sur ${name(over.id)}.` : 'Déplacement abandonné.'),
-    onDragCancel: () => 'Déplacement abandonné.',
+    onDragStart: ({ active: item }) => t('Commande {numero} saisie.', { numero: number(item.id) }),
+    onDragOver: ({ over }) => (over ? t('Au-dessus de {nom}.', { nom: name(over.id) }) : undefined),
+    onDragEnd: ({ over }) => (over ? t('Déposée sur {nom}.', { nom: name(over.id) }) : t('Déplacement abandonné.')),
+    onDragCancel: () => t('Déplacement abandonné.'),
   };
 
   function drop({ active: item, over }: DragEndEvent) {
@@ -128,25 +129,25 @@ export default function Affectation() {
   return (
     <section className="space-y-5">
       <div>
-        <Link to="/commandes" className="link text-sm">← Toutes les commandes</Link>
-        <h1 className="page-title">Affectation</h1>
-        <p className="text-slate-600">Glissez une commande sur un livreur. Sur téléphone, appuyez un instant avant de glisser.</p>
+        <Link to="/commandes" className="link text-sm">{t('← Toutes les commandes')}</Link>
+        <h1 className="page-title">{t('Affectation')}</h1>
+        <p className="text-slate-600">{t('Glissez une commande sur un livreur. Sur téléphone, appuyez un instant avant de glisser.')}</p>
       </div>
       <ErrorMessage>{error?.message ?? move.error?.message}</ErrorMessage>
-      {board.data?.truncated && <p className="text-sm text-slate-600">Seules les 200 commandes les plus anciennes sont affichées.</p>}
-      {!board.data || !drivers.data ? (!error && <p>Chargement…</p>) : (
+      {board.data?.truncated && <p className="text-sm text-slate-600">{t('Seules les 200 commandes les plus anciennes sont affichées.')}</p>}
+      {!board.data || !drivers.data ? (!error && <p>{t('Chargement…')}</p>) : (
         <>
           {targets.length === 0 && (
-            <p className="card">Aucun livreur actif. <Link to="/livreurs" className="link">Ajouter un livreur</Link></p>
+            <p className="card">{t('Aucun livreur actif.')}{' '}<Link to="/livreurs" className="link">{t('Ajouter un livreur')}</Link></p>
           )}
           <DndContext sensors={sensors} accessibility={{ announcements, screenReaderInstructions: {
-            draggable: 'Espace pour saisir la commande, flèches pour la déplacer, Espace pour la déposer, Échap pour abandonner.',
+            draggable: t('Espace pour saisir la commande, flèches pour la déplacer, Espace pour la déposer, Échap pour abandonner.'),
           } }}
             onDragStart={({ active: item }) => setDragged(String(item.id))}
             onDragCancel={() => setDragged(null)} onDragEnd={drop}>
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:overflow-x-auto md:pb-3">
               <Colonne id={WAITING} count={orders.filter((o) => !o.driverId).length}
-                title={<span className="font-bold">En attente</span>}>
+                title={<span className="font-bold">{t('En attente')}</span>}>
                 {cards(null)}
               </Colonne>
               {active.map((d) => (

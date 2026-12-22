@@ -130,7 +130,10 @@ export function ordersRouter(pool: pg.Pool, send: PushSender): Router {
   // Sans attendre : l'administrateur n'a pas à patienter pendant l'envoi.
   const announce = (req: Request, driverId: string, order: Assigned) => void notifyDriver(
     pool, contextOf(req.account!), driverId,
-    { title: 'Nouvelle course', body: `${order.deliveryCity} · ${order.trackingNumber}`, url: '/courses', tag: order.id },
+    (lang) => ({
+      title: lang === 'ar' ? 'مهمة جديدة' : 'Nouvelle course',
+      body: `${order.deliveryCity} · ${order.trackingNumber}`, url: '/courses', tag: order.id,
+    }),
     send,
   );
 

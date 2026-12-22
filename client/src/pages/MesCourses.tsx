@@ -10,15 +10,16 @@ import StatusBadge from '../components/StatusBadge';
 import WhatsAppButton from '../components/WhatsAppButton';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 import { useMoney, type Order, type Status } from '../orders';
+import { locale, t } from '../i18n';
 
 type Course = Pick<Order, 'id' | 'trackingNumber' | 'status' | 'recipientName' | 'recipientPhone'
   | 'pickupAddress' | 'deliveryAddress' | 'deliveryCity' | 'packageDetails' | 'amountToCollect' | 'scheduledDate'> & { hasPhoto: boolean };
 
 const next: Partial<Record<Status, { status: Status; label: string }>> = {
-  assignee: { status: 'recuperee', label: 'J’ai récupéré le colis' },
-  recuperee: { status: 'en_livraison', label: 'Je pars en livraison' },
-  en_livraison: { status: 'livree', label: 'Colis livré' },
-  echec: { status: 'en_livraison', label: 'Nouvelle tentative' },
+  assignee: { status: 'recuperee', label: t('J’ai récupéré le colis') },
+  recuperee: { status: 'en_livraison', label: t('Je pars en livraison') },
+  en_livraison: { status: 'livree', label: t('Colis livré') },
+  echec: { status: 'en_livraison', label: t('Nouvelle tentative') },
 };
 
 function Carte({ course }: { course: Course }) {
@@ -46,21 +47,18 @@ function Carte({ course }: { course: Course }) {
       <div>
         <p className="font-semibold break-words">{course.recipientName}</p>
         <p className="break-words">{address}</p>
-        <p className="text-sm break-words text-slate-600">Retrait : {course.pickupAddress}</p>
-        {course.packageDetails && <p className="text-sm break-words text-slate-600">Colis : {course.packageDetails}</p>}
+        <p className="text-sm break-words text-slate-600">{t('Retrait :')}{' '}{course.pickupAddress}</p>
+        {course.packageDetails && <p className="text-sm break-words text-slate-600">{t('Colis :')}{' '}{course.packageDetails}</p>}
         {course.scheduledDate && (
-          <p className="text-sm text-slate-600">
-            Prévue le {new Date(`${course.scheduledDate}T00:00:00`).toLocaleDateString('fr-FR')}
+          <p className="text-sm text-slate-600">{t('Prévue le')}{' '}{new Date(`${course.scheduledDate}T00:00:00`).toLocaleDateString(locale)}
           </p>
         )}
       </div>
-      <p className="text-lg font-bold">À encaisser : {money(course.amountToCollect)}</p>
+      <p className="text-lg font-bold">{t('À encaisser :')}{' '}{money(course.amountToCollect)}</p>
       <div className="grid grid-cols-2 gap-3">
-        <a className={`${secondaryButtonClass} text-center`} href={`tel:${course.recipientPhone}`}>Appeler</a>
+        <a className={`${secondaryButtonClass} text-center`} href={`tel:${course.recipientPhone}`}>{t('Appeler')}</a>
         <a className={`${secondaryButtonClass} text-center`} target="_blank" rel="noreferrer"
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}>
-          Itinéraire
-        </a>
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}>{t('Itinéraire')}</a>
       </div>
 
       {course.status !== 'livree' && course.status !== 'annulee' && course.status !== 'retournee' && (
@@ -75,26 +73,24 @@ function Carte({ course }: { course: Course }) {
       <ErrorMessage>{change.error?.message}</ErrorMessage>
       {failing ? (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); change.mutate({ status: 'echec', note: reason }); }}>
-          <Field label="Raison de l’échec" value={reason} onChange={(e) => setReason(e.target.value)}
+          <Field label={t('Raison de l’échec')} value={reason} onChange={(e) => setReason(e.target.value)}
             maxLength={500} required autoFocus />
           <div className="grid grid-cols-2 gap-3">
-            <button className={buttonClass} disabled={change.isPending}>Confirmer</button>
-            <button type="button" className={secondaryButtonClass} onClick={() => setFailing(false)}>Annuler</button>
+            <button className={buttonClass} disabled={change.isPending}>{t('Confirmer')}</button>
+            <button type="button" className={secondaryButtonClass} onClick={() => setFailing(false)}>{t('Annuler')}</button>
           </div>
         </form>
       ) : (
         <div className="space-y-2">
           {action && (
             <ConfirmButton key={action.status} className={`${buttonClass} w-full`} disabled={change.isPending}
-              question={action.status === 'livree' ? 'Confirmer la livraison ?' : undefined}
+              question={action.status === 'livree' ? t('Confirmer la livraison ?') : undefined}
               onConfirm={() => change.mutate({ status: action.status })}>
               {action.label}
             </ConfirmButton>
           )}
           {course.status === 'en_livraison' && (
-            <button className={`${secondaryButtonClass} w-full text-red-700`} onClick={() => setFailing(true)}>
-              Signaler un échec
-            </button>
+            <button className={`${secondaryButtonClass} w-full text-red-700`} onClick={() => setFailing(true)}>{t('Signaler un échec')}</button>
           )}
         </div>
       )}
@@ -124,10 +120,10 @@ export default function MesCourses() {
 
   return (
     <section className="mx-auto max-w-xl space-y-4">
-      <h1 className="page-title">Mes courses</h1>
+      <h1 className="page-title">{t('Mes courses')}</h1>
       {cash.data && cash.data.count > 0 && (
         <p className="card flex items-center justify-between gap-3">
-          <span className="font-semibold text-slate-600">Espèces à remettre ({cash.data.count} colis)</span>
+          <span className="font-semibold text-slate-600">{t('Espèces à remettre (')}{cash.data.count}{' '}{t('colis)')}</span>
           <span className="text-2xl font-extrabold whitespace-nowrap">{money(cash.data.total)}</span>
         </p>
       )}
@@ -138,13 +134,13 @@ export default function MesCourses() {
         {[false, true].map((value) => (
           <button key={String(value)} aria-pressed={done === value} onClick={() => setDone(value)}
             className={done === value ? buttonClass : secondaryButtonClass}>
-            {value ? 'Terminées' : 'En cours'}
+            {value ? t('Terminées') : t('En cours')}
           </button>
         ))}
       </div>
       <ErrorMessage>{error?.message}</ErrorMessage>
-      {!data ? (!error && <p>Chargement…</p>) : data.length === 0 ? (
-        <p className="text-slate-600">{done ? 'Aucune course terminée.' : 'Aucune course pour le moment.'}</p>
+      {!data ? (!error && <p>{t('Chargement…')}</p>) : data.length === 0 ? (
+        <p className="text-slate-600">{done ? t('Aucune course terminée.') : t('Aucune course pour le moment.')}</p>
       ) : (
         <ul className="space-y-4">
           {data.map((course) => <Carte key={course.id} course={course} />)}

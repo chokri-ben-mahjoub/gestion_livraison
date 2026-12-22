@@ -8,6 +8,7 @@ import StatusBadge from '../components/StatusBadge';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
 import { statusInfo, useDrivers, useMoney, type OrderList } from '../orders';
 import { MAX_LABELS } from './Etiquettes';
+import { t } from '../i18n';
 
 const ImportCommandes = lazy(() => import('../components/ImportCommandes'));
 
@@ -71,20 +72,19 @@ export default function Commandes() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="page-title">Commandes</h1>
-          {data && <p className="text-sm text-slate-600">{data.total} résultat{data.total > 1 ? 's' : ''}</p>}
+          <h1 className="page-title">{t('Commandes')}</h1>
+          {data && <p className="text-sm text-slate-600">{t('Résultats : {n}', { n: data.total })}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/commandes/affectation" className={secondaryButtonClass}>
-            <Icon name="truck" className="size-4" /> Affecter par glisser-déposer
-          </Link>
-          <button className={secondaryButtonClass} onClick={() => setImporting(true)}>Importer Excel</button>
-          <button className={buttonClass} onClick={() => setCreating(true)}>Nouvelle commande</button>
+            <Icon name="truck" className="size-4" />{' '}{t('Affecter par glisser-déposer')}</Link>
+          <button className={secondaryButtonClass} onClick={() => setImporting(true)}>{t('Importer Excel')}</button>
+          <button className={buttonClass} onClick={() => setCreating(true)}>{t('Nouvelle commande')}</button>
         </div>
       </div>
 
       {importing && (
-        <Suspense fallback={<p>Chargement…</p>}>
+        <Suspense fallback={<p>{t('Chargement…')}</p>}>
           <ImportCommandes onClose={() => setImporting(false)} />
         </Suspense>
       )}
@@ -97,49 +97,45 @@ export default function Commandes() {
 
       <button className={`${secondaryButtonClass} w-full sm:hidden`} aria-expanded={showFilters}
         aria-controls="filtres" onClick={() => setShowFilters(!showFilters)}>
-        {showFilters ? 'Masquer les filtres' : `Filtrer${activeFilters ? ` (${activeFilters})` : ''}`}
+        {showFilters ? t('Masquer les filtres') : `${t('Filtrer')}${activeFilters ? ` (${activeFilters})` : ''}`}
       </button>
       <div id="filtres"
         className={`${showFilters ? 'grid' : 'hidden'} gap-3 card sm:grid sm:grid-cols-3`}>
-        <Field label="Recherche" placeholder="N° de suivi, nom, téléphone" type="search" {...filter('q')} />
-        <Select label="Statut" {...filter('status')}>
-          <option value="">Tous</option>
+        <Field label={t('Recherche')} placeholder={t('N° de suivi, nom, téléphone')} type="search" {...filter('q')} />
+        <Select label={t('Statut')} {...filter('status')}>
+          <option value="">{t('Tous')}</option>
           {Object.entries(statusInfo).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
         </Select>
-        <Select label="Livreur" {...filter('driverId')}>
-          <option value="">Tous</option>
+        <Select label={t('Livreur')} {...filter('driverId')}>
+          <option value="">{t('Tous')}</option>
           {drivers.data?.drivers.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
         </Select>
-        <Field label="Ville" {...filter('city')} />
-        <Field label="Créées à partir du" type="date" {...filter('from')} />
-        <Field label="Jusqu’au" type="date" {...filter('to')} />
+        <Field label={t('Ville')} {...filter('city')} />
+        <Field label={t('Créées à partir du')} type="date" {...filter('from')} />
+        <Field label={t('Jusqu’au')} type="date" {...filter('to')} />
         {activeFilters > 0 && (
-          <button className={`${secondaryButtonClass} justify-self-start`} onClick={() => setParams({}, { replace: true })}>
-            Effacer les filtres
-          </button>
+          <button className={`${secondaryButtonClass} justify-self-start`} onClick={() => setParams({}, { replace: true })}>{t('Effacer les filtres')}</button>
         )}
       </div>
 
       <ErrorMessage>{error?.message}</ErrorMessage>
-      {!data ? (!error && <p>Chargement…</p>) : data.orders.length === 0 ? (
-        <p className="text-slate-600">Aucune commande.</p>
+      {!data ? (!error && <p>{t('Chargement…')}</p>) : data.orders.length === 0 ? (
+        <p className="text-slate-600">{t('Aucune commande.')}</p>
       ) : (
         <>
         <div className="flex min-h-11 flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 py-2 pl-1 text-sm font-semibold">
+          <label className="flex cursor-pointer items-center gap-2 py-2 ps-1 text-sm font-semibold">
             <input type="checkbox" className="size-5 accent-brand-600" checked={pageSelected}
-              onChange={(e) => select(pageIds, e.target.checked)} />
-            Toute la page
-          </label>
+              onChange={(e) => select(pageIds, e.target.checked)} />{t('Toute la page')}</label>
           {selected.length > 0 && (
             <>
               <span className="text-sm text-slate-600" role="status">
-                {selected.length} sélectionnée{selected.length > 1 ? 's' : ''}
-                {selected.length >= MAX_LABELS && ` (maximum ${MAX_LABELS})`}
+                {t('Sélection : {n}', { n: selected.length })}
+                {selected.length >= MAX_LABELS && t(' (maximum {n})', { n: MAX_LABELS })}
               </span>
-              <button className={secondaryButtonClass} onClick={() => setSelected([])}>Effacer</button>
-              <Link to={`/commandes/etiquettes?ids=${selected.join(',')}`} className={`${buttonClass} ml-auto`}>
-                <Icon name="printer" /> Étiquettes ({selected.length})
+              <button className={secondaryButtonClass} onClick={() => setSelected([])}>{t('Effacer')}</button>
+              <Link to={`/commandes/etiquettes?ids=${selected.join(',')}`} className={`${buttonClass} ms-auto`}>
+                <Icon name="printer" />{' '}{t('Étiquettes (')}{selected.length})
               </Link>
             </>
           )}
@@ -149,7 +145,7 @@ export default function Commandes() {
             <li key={order.id} className="flex items-center gap-3">
               <label className="cursor-pointer self-stretch content-center px-1">
                 <input type="checkbox" className="size-5 accent-brand-600" checked={selected.includes(order.id)}
-                  aria-label={`Sélectionner la commande ${order.trackingNumber}`}
+                  aria-label={t('Sélectionner la commande {numero}', { numero: order.trackingNumber })}
                   onChange={(e) => select([order.id], e.target.checked)} />
               </label>
               <Link to={`/commandes/${order.id}`}
@@ -160,9 +156,8 @@ export default function Commandes() {
                 </div>
                 <div className="mt-2 grid gap-1 text-sm sm:grid-cols-3">
                   <span className="break-words">{order.recipientName} · {order.deliveryCity}</span>
-                  <span className="text-slate-600">{order.driverName ?? 'Sans livreur'}</span>
-                  <span className="text-slate-600 sm:text-right">
-                    À encaisser : {money(order.amountToCollect)}
+                  <span className="text-slate-600">{order.driverName ?? t('Sans livreur')}</span>
+                  <span className="text-slate-600 sm:text-end">{t('À encaisser :')}{' '}{money(order.amountToCollect)}
                   </span>
                 </div>
               </Link>
@@ -175,10 +170,10 @@ export default function Commandes() {
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
           <button className={secondaryButtonClass} disabled={page <= 1}
-            onClick={() => setFilter('page', String(page - 1))}>Précédent</button>
-          <span>Page {page} sur {pages}</span>
+            onClick={() => setFilter('page', String(page - 1))}>{t('Précédent')}</button>
+          <span>{t('Page')}{' '}{page}{' '}{t('sur')}{' '}{pages}</span>
           <button className={secondaryButtonClass} disabled={page >= pages}
-            onClick={() => setFilter('page', String(page + 1))}>Suivant</button>
+            onClick={() => setFilter('page', String(page + 1))}>{t('Suivant')}</button>
         </div>
       )}
     </section>

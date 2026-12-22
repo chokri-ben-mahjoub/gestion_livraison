@@ -1,4 +1,5 @@
-export interface User {
+
+import { t } from './i18n';export interface User {
   id: string;
   fullName: string;
   email: string;
@@ -42,11 +43,11 @@ export async function request<T>(path: string, body?: unknown, method?: string):
     headers,
     body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
   }).catch(() => {
-    throw new ApiError(0, 'Serveur injoignable.');
+    throw new ApiError(0, t('Serveur injoignable.'));
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.message ?? 'Une erreur est survenue.', data.code);
+  if (!res.ok) throw new ApiError(res.status, data.message ?? t('Une erreur est survenue.'), data.code);
   return data as T;
 }
 

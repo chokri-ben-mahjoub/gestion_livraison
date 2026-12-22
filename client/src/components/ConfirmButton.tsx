@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { secondaryButtonClass } from './ui';
+import { t } from '../i18n';
 
 interface Props {
   className: string;
@@ -27,10 +28,8 @@ export default function ConfirmButton({ className, disabled, question, onConfirm
       <p className="text-sm font-medium">{question}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" autoFocus className={className} disabled={disabled}
-          onClick={() => { setAsking(false); onConfirm(); }}>
-          Oui, confirmer
-        </button>
-        <button type="button" className={secondaryButtonClass} onClick={() => setAsking(false)}>Non</button>
+          onClick={() => { setAsking(false); onConfirm(); }}>{t('Oui, confirmer')}</button>
+        <button type="button" className={secondaryButtonClass} onClick={() => setAsking(false)}>{t('Non')}</button>
       </div>
     </div>
   );

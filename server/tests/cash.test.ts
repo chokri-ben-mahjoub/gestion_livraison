@@ -310,6 +310,17 @@ describe('notifications au livreur', () => {
     expect((await owner(DB, 'SELECT 1 FROM push_subscriptions')).rowCount).toBe(0);
   });
 
+  it('écrit dans la langue de l’appareil', async () => {
+    gone = false;
+    sent.length = 0;
+    await call(driver.token, '/push/subscribe', { ...subscription, lang: 'ar' });
+    const id = await order(5, false);
+    await call(admin, `/orders/${id}/assign`, { driverId: null });
+    await call(admin, `/orders/${id}/assign`, { driverId: driver.id });
+    await settle();
+    expect(sent.at(-1)!.title).toBe('مهمة جديدة');
+  });
+
   it('signe et chiffre avec les clés dérivées du serveur', () => {
     const details = webpush.generateRequestDetails(subscription, '{"title":"x"}', { vapidDetails: vapidDetails() });
     expect(details.headers.Authorization).toContain(vapidKeys().publicKey);

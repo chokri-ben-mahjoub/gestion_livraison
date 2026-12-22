@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { useMemo } from 'react';
+import { t } from '../i18n';
 
 /** Adresse publique de suivi encodée dans les QR codes. */
 export const trackingUrl = (trackingNumber: string) => `${window.location.origin}/suivi/${trackingNumber}`;
@@ -22,7 +23,7 @@ export default function QrCode({ value, className }: { value: string; className?
 
   // La marge blanche autour du code est nécessaire à sa lecture.
   return (
-    <svg viewBox={`-3 -3 ${size + 6} ${size + 6}`} role="img" aria-label="QR code de suivi"
+    <svg viewBox={`-3 -3 ${size + 6} ${size + 6}`} role="img" aria-label={t('QR code de suivi')}
       shapeRendering="crispEdges" className={className}>
       <rect x="-3" y="-3" width={size + 6} height={size + 6} fill="#fff" />
       <path d={path} fill="#000" />

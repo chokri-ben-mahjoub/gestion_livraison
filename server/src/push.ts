@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { withContext, type Context } from './db/pool.js';
 
 export interface Subscription { endpoint: string; keys: { p256dh: string; auth: string } }
+export type Lang = 'fr' | 'ar';
 export interface Message { title: string; body: string; url: string; tag?: string }
 export type PushSender = (subscription: Subscription, message: Message) => Promise<unknown>;
 
@@ -28,14 +29,14 @@ export const sendPush: PushSender = (subscription, message) =>
 
 /** Prévient tous les appareils d'un livreur. Un échec d'envoi ne doit jamais gêner l'action en cours. */
 export async function notifyDriver(
-  pool: pg.Pool, context: Context, driverId: string, message: Message, send: PushSender,
+  pool: pg.Pool, context: Context, driverId: string, message: (lang: Lang) => Message, send: PushSender,
 ): Promise<void> {
   try {
     const { rows } = await withContext(pool, context, (c) => c.query(
-      'SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1', [driverId]));
-    await Promise.all(rows.map(async ({ endpoint, p256dh, auth }) => {
+      'SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE user_id = $1', [driverId]));
+    await Promise.all(rows.map(async ({ endpoint, p256dh, auth, lang }) => {
       try {
-        await send({ endpoint, keys: { p256dh, auth } }, message);
+        await send({ endpoint, keys: { p256dh, auth } }, message(lang));
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
         // 404 et 410 : l'appareil s'est désabonné.

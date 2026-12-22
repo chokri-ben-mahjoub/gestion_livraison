@@ -2,7 +2,7 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Arabic Variable", system-ui, sans-serif;
   --color-brand-50: #f3f1ff;
   --color-brand-100: #e9e5ff;
   --color-brand-200: #d5ceff;
@@ -51,3 +51,11 @@
     print-color-adjust: exact;
   }
 }
+
+/* Arabe : lettres liées (pas d'espacement), numéros et cartes toujours de gauche à droite. */
+[dir='rtl'] * { letter-spacing: normal !important; }
+[dir='rtl'] input[type='tel'] { direction: ltr; text-align: right; }
+/* Les données saisies en lettres latines (« 6 rue … », « +216 … ») gardent leur ordre de lecture,
+   tout en restant alignées à droite. */
+[dir='rtl'] body { text-align: right; }
+[dir='rtl'] :is(p, dd, td, figcaption, span, h1, h2) { unicode-bidi: plaintext; }

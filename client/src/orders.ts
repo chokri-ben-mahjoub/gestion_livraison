@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { authRequest } from './api';
 import { useAuth } from './auth';
+import { locale, t } from './i18n';
 
 export type Status =
   | 'en_attente' | 'assignee' | 'recuperee' | 'en_livraison'
@@ -30,40 +31,40 @@ export interface OrderDetail extends Order {
 export interface OrderList { orders: Order[]; total: number; page: number; pageSize: number }
 
 export const statusInfo: Record<Status, { label: string; badge: string }> = {
-  en_attente: { label: 'En attente', badge: 'bg-amber-100 text-amber-900' },
-  assignee: { label: 'Assignée', badge: 'bg-sky-100 text-sky-900' },
-  recuperee: { label: 'Récupérée', badge: 'bg-violet-100 text-violet-900' },
-  en_livraison: { label: 'En livraison', badge: 'bg-brand-100 text-brand-800' },
-  livree: { label: 'Livrée', badge: 'bg-green-100 text-green-900' },
-  echec: { label: 'Échec de livraison', badge: 'bg-red-100 text-red-900' },
-  retournee: { label: 'Retournée', badge: 'bg-orange-100 text-orange-900' },
-  annulee: { label: 'Annulée', badge: 'bg-slate-200 text-slate-700' },
+  en_attente: { label: t('En attente'), badge: 'bg-amber-100 text-amber-900' },
+  assignee: { label: t('Assignée'), badge: 'bg-sky-100 text-sky-900' },
+  recuperee: { label: t('Récupérée'), badge: 'bg-violet-100 text-violet-900' },
+  en_livraison: { label: t('En livraison'), badge: 'bg-brand-100 text-brand-800' },
+  livree: { label: t('Livrée'), badge: 'bg-green-100 text-green-900' },
+  echec: { label: t('Échec de livraison'), badge: 'bg-red-100 text-red-900' },
+  retournee: { label: t('Retournée'), badge: 'bg-orange-100 text-orange-900' },
+  annulee: { label: t('Annulée'), badge: 'bg-slate-200 text-slate-700' },
 };
 
 /** Boutons proposés ; la base reste seule juge des transitions autorisées. */
 export const actions: Partial<Record<Status, { status: Status; label: string }[]>> = {
-  en_attente: [{ status: 'annulee', label: 'Annuler la commande' }],
+  en_attente: [{ status: 'annulee', label: t('Annuler la commande') }],
   assignee: [
-    { status: 'recuperee', label: 'Colis récupéré' },
-    { status: 'annulee', label: 'Annuler la commande' },
+    { status: 'recuperee', label: t('Colis récupéré') },
+    { status: 'annulee', label: t('Annuler la commande') },
   ],
   recuperee: [
-    { status: 'en_livraison', label: 'Partir en livraison' },
-    { status: 'retournee', label: 'Retourner' },
+    { status: 'en_livraison', label: t('Partir en livraison') },
+    { status: 'retournee', label: t('Retourner') },
   ],
   en_livraison: [
-    { status: 'livree', label: 'Livrée' },
-    { status: 'echec', label: 'Échec de livraison' },
+    { status: 'livree', label: t('Livrée') },
+    { status: 'echec', label: t('Échec de livraison') },
   ],
   echec: [
-    { status: 'en_livraison', label: 'Nouvelle tentative' },
-    { status: 'retournee', label: 'Retourner' },
+    { status: 'en_livraison', label: t('Nouvelle tentative') },
+    { status: 'retournee', label: t('Retourner') },
   ],
 };
 
 export function useMoney() {
   const currency = useAuth().session?.company?.currency ?? 'EUR';
-  const format = new Intl.NumberFormat('fr-FR', { style: 'currency', currency });
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency });
   return (value: string) => format.format(Number(value));
 }
 

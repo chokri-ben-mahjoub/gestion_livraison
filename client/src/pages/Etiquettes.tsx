@@ -6,6 +6,7 @@ import Icon from '../components/Icon';
 import { buttonClass, ErrorMessage } from '../components/ui';
 import type { OrderDetail } from '../orders';
 import { Etiquette } from './Impression';
+import { t } from '../i18n';
 
 export const MAX_LABELS = 100;
 
@@ -29,17 +30,16 @@ export default function Etiquettes() {
     <div className="space-y-4">
       <style>{'@page { size: 100mm 150mm; margin: 0 }'}</style>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <Link to="/commandes" className="link text-sm">← Retour aux commandes</Link>
+        <Link to="/commandes" className="link text-sm">{t('← Retour aux commandes')}</Link>
         <p className="text-sm text-slate-600" role="status">
-          {ids.length === 0 ? 'Aucune commande sélectionnée.'
-            : loading ? `Préparation : ${orders.length} sur ${ids.length}…`
-              : `${orders.length} étiquette${orders.length > 1 ? 's' : ''}`}
+          {ids.length === 0 ? t('Aucune commande sélectionnée.')
+            : loading ? t('Préparation : {n} sur {total}…', { n: orders.length, total: ids.length })
+              : t('Étiquettes : {n}', { n: orders.length })}
         </p>
         {/* Bloqué tant qu'il en manque : on n'imprime pas un lot incomplet sans le savoir. */}
-        <button className={`${buttonClass} ml-auto`} disabled={ids.length === 0 || orders.length !== ids.length}
+        <button className={`${buttonClass} ms-auto`} disabled={ids.length === 0 || orders.length !== ids.length}
           onClick={() => window.print()}>
-          <Icon name="printer" /> Imprimer
-        </button>
+          <Icon name="printer" />{' '}{t('Imprimer')}</button>
       </div>
       <div className="print:hidden"><ErrorMessage>{error?.message}</ErrorMessage></div>
       <div className="flex flex-wrap justify-center gap-6 print:block">
