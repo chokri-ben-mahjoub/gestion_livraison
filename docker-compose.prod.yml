@@ -1,0 +1,59 @@
+name: livraison-prod
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?à définir}
+      POSTGRES_DB: livraison
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d livraison"]
+      interval: 3s
+      retries: 20
+
+  # Applique les migrations puis s'arrête. Seul service qui connaît le mot de passe propriétaire.
+  migrate:
+    build: .
+    command: ["node", "dist/db/migrate.js"]
+    environment:
+      DB_HOST: db
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?à définir}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?à définir}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?à définir}
+      JWT_SECRET: ${JWT_SECRET:?à définir}
+      TRUST_PROXY: "1"
+      APP_URL: https://${DOMAIN:?à définir}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # HTTPS automatique (certificat Let's Encrypt pour DOMAIN).
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?à définir}", "--to", "app:3001"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:

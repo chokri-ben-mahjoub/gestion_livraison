@@ -1,0 +1,52 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { authRequest, keepSession, refreshSession, request, watchSessionLost, type Session } from './api';
+
+interface Auth {
+  session: Session | null;
+  loading: boolean;
+  signIn: (body: unknown) => Promise<void>;
+  signOut: () => Promise<void>;
+  changePassword: (body: unknown) => Promise<void>;
+}
+
+const AuthContext = createContext<Auth | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    // Le cache est vidé à chaque changement de compte : il peut contenir les données d’une autre entreprise.
+    watchSessionLost(() => { queryClient.clear(); setSession(null); });
+    refreshSession().then((s) => { setSession(s); setLoading(false); });
+  }, [queryClient]);
+
+  const auth: Auth = {
+    session,
+    loading,
+    async signIn(body) {
+      const next = await request<Session>('/auth/login', body);
+      queryClient.clear();
+      setSession(keepSession(next));
+    },
+    async changePassword(body) {
+      // Le serveur ouvre une nouvelle session : les précédentes ne sont plus valables.
+      setSession(keepSession(await authRequest<Session>("/auth/password/change", body)));
+    },
+    async signOut() {
+      await request('/auth/logout', undefined, 'POST');
+      queryClient.clear();
+      setSession(keepSession(null));
+    },
+  };
+  return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): Auth {
+  const auth = useContext(AuthContext);
+  if (!auth) throw new Error('AuthProvider manquant');
+  return auth;
+}

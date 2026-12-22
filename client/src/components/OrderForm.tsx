@@ -1,0 +1,60 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { authRequest } from '../api';
+import { useDrivers, type Order, type OrderDetail } from '../orders';
+import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from './ui';
+
+/** `order` absent : création. */
+export default function OrderForm({ order, onClose }: { order?: Order; onClose: (saved?: OrderDetail) => void }) {
+  const queryClient = useQueryClient();
+  const drivers = useDrivers();
+  const save = useMutation({
+    mutationFn: (values: object) =>
+      order
+        ? authRequest<OrderDetail>(`/orders/${order.id}`, values, 'PATCH')
+        : authRequest<OrderDetail>('/orders', values),
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.setQueryData(['order', saved.id], saved);
+      onClose(saved);
+    },
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    save.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold">{order ? 'Modifier la commande' : 'Nouvelle commande'}</h2>
+      <ErrorMessage>{save.error?.message}</ErrorMessage>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Destinataire" name="recipientName" defaultValue={order?.recipientName} required />
+        <Field label="Téléphone" name="recipientPhone" type="tel" defaultValue={order?.recipientPhone} required />
+        <Field label="Adresse de retrait" name="pickupAddress" defaultValue={order?.pickupAddress} required />
+        <Field label="Adresse de livraison" name="deliveryAddress" defaultValue={order?.deliveryAddress} required />
+        <Field label="Ville" name="deliveryCity" defaultValue={order?.deliveryCity} required />
+        <Field label="Date prévue" name="scheduledDate" type="date" defaultValue={order?.scheduledDate ?? ''} />
+        <Field label="Montant à encaisser" name="amountToCollect" type="number" min="0" step="0.001"
+          defaultValue={order ? Number(order.amountToCollect) : ''} />
+        <Field label="Frais de livraison" name="deliveryFee" type="number" min="0" step="0.001"
+          defaultValue={order ? Number(order.deliveryFee) : ''} />
+        <Field label="Contenu du colis" name="packageDetails" defaultValue={order?.packageDetails ?? ''} />
+        <Field label="Notes internes" name="notes" defaultValue={order?.notes ?? ''} />
+        {!order && (
+          <Select label="Livreur" name="driverId" defaultValue="">
+            <option value="">Affecter plus tard</option>
+            {drivers.data?.drivers.filter((d) => d.isActive).map((d) => (
+              <option key={d.id} value={d.id}>{d.fullName}</option>
+            ))}
+          </Select>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button className={buttonClass} disabled={save.isPending}>Enregistrer</button>
+        <button type="button" className={secondaryButtonClass} onClick={() => onClose()}>Annuler</button>
+      </div>
+    </form>
+  );
+}

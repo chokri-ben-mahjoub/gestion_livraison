@@ -1,0 +1,122 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { authRequest } from '../api';
+import OrderForm from '../components/OrderForm';
+import StatusBadge from '../components/StatusBadge';
+import { ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
+import { actions, statusInfo, useDrivers, useMoney, type OrderDetail } from '../orders';
+
+const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+
+export default function CommandeDetail() {
+  const { id } = useParams();
+  const queryClient = useQueryClient();
+  const drivers = useDrivers();
+  const money = useMoney();
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState('');
+  const { data: order, error } = useQuery({
+    queryKey: ['order', id],
+    queryFn: () => authRequest<OrderDetail>(`/orders/${id}`),
+  });
+
+  const change = useMutation({
+    mutationFn: ({ path, body }: { path: 'assign' | 'status'; body: object }) =>
+      authRequest<OrderDetail>(`/orders/${id}/${path}`, body),
+    onSuccess: (saved) => {
+      setNote('');
+      queryClient.setQueryData(['order', id], saved);
+      return queryClient.invalidateQueries({ queryKey: ['orders'] });
+    },
+  });
+
+  if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
+  if (!order) return <p>Chargement…</p>;
+
+  const open = !['livree', 'retournee', 'annulee'].includes(order.status);
+  const editable = order.status === 'en_attente' || order.status === 'assignee';
+  const details: [string, string | null][] = [
+    ['Destinataire', order.recipientName],
+    ['Téléphone', order.recipientPhone],
+    ['Adresse de retrait', order.pickupAddress],
+    ['Adresse de livraison', `${order.deliveryAddress}, ${order.deliveryCity}`],
+    ['Date prévue', order.scheduledDate && new Date(`${order.scheduledDate}T00:00:00`).toLocaleDateString('fr-FR')],
+    ['À encaisser', money(order.amountToCollect)],
+    ['Frais de livraison', money(order.deliveryFee)],
+    ['Contenu', order.packageDetails],
+    ['Notes internes', order.notes],
+  ];
+
+  return (
+    <section className="space-y-5">
+      <Link to="/commandes" className="text-sm text-indigo-700 underline">← Toutes les commandes</Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-mono text-xl font-bold sm:text-2xl">{order.trackingNumber}</h1>
+        <StatusBadge status={order.status} />
+        <Link to={`/suivi/${order.trackingNumber}`} target="_blank" className="text-sm text-indigo-700 underline">
+          Page de suivi client
+        </Link>
+      </div>
+
+      {editing ? (
+        <OrderForm order={order} onClose={() => setEditing(false)} />
+      ) : (
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {details.filter(([, value]) => value).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs font-medium text-slate-500 uppercase">{label}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {editable && (
+            <button className={`${secondaryButtonClass} mt-4`} onClick={() => setEditing(true)}>Modifier</button>
+          )}
+        </div>
+      )}
+
+      {open && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+          <ErrorMessage>{change.error?.message}</ErrorMessage>
+          <Select label="Livreur" value={order.driverId ?? ''} disabled={change.isPending}
+            onChange={(e) => change.mutate({ path: 'assign', body: { driverId: e.target.value || null } })}>
+            {editable && <option value="">Sans livreur</option>}
+            {drivers.data?.drivers
+              .filter((d) => d.isActive || d.id === order.driverId)
+              .map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+          </Select>
+          <Field label="Commentaire sur le changement de statut (facultatif)" value={note}
+            maxLength={500} onChange={(e) => setNote(e.target.value)} />
+          <div className="flex flex-wrap gap-3">
+            {actions[order.status]?.map((action) => (
+              <button key={action.status} className={secondaryButtonClass} disabled={change.isPending}
+                onClick={() => {
+                  if (action.status === 'annulee' && !window.confirm('Annuler définitivement cette commande ?')) return;
+                  change.mutate({ path: 'status', body: { status: action.status, note } });
+                }}>
+                {action.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="mb-3 font-semibold">Historique</h2>
+        <ol className="space-y-3">
+          {order.history.map((event, index) => (
+            <li key={index} className="border-l-2 border-indigo-300 pl-3 text-sm">
+              <p className="font-medium">{statusInfo[event.status].label}</p>
+              <p className="text-slate-600">
+                {dateTime(event.changedAt)}{event.changedBy && ` · ${event.changedBy}`}
+              </p>
+              {event.note && <p className="break-words">{event.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

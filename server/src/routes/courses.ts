@@ -1,0 +1,59 @@
+import { Router } from 'express';
+import type pg from 'pg';
+import { z } from 'zod';
+import { withContext } from '../db/pool.js';
+import { HttpError } from '../errors.js';
+import { contextOf, requireAuth } from '../middleware/auth.js';
+
+const listSchema = z.object({ done: z.enum(['true', 'false']).default('false') });
+const statusSchema = z.object({
+  // Le retour et l'annulation restent des décisions de l'administrateur.
+  status: z.enum(['recuperee', 'en_livraison', 'livree', 'echec']),
+  note: z.string().trim().max(500).default(''),
+}).refine((v) => v.status !== 'echec' || v.note, 'Indiquez la raison de l’échec.');
+
+// Ni notes internes ni frais : le livreur ne reçoit que le nécessaire à la course.
+const SELECT = `
+  SELECT id, tracking_number AS "trackingNumber", status,
+         recipient_name AS "recipientName", recipient_phone AS "recipientPhone",
+         pickup_address AS "pickupAddress", delivery_address AS "deliveryAddress",
+         delivery_city AS "deliveryCity", package_details AS "packageDetails",
+         amount_to_collect AS "amountToCollect", scheduled_date::text AS "scheduledDate"
+    FROM orders`;
+
+/** Courses du livreur connecté (la RLS et le filtre limitent aux siennes). */
+export function coursesRouter(pool: pg.Pool): Router {
+  const router = Router();
+  router.use(requireAuth(pool, 'driver'));
+
+  router.get('/', async (req, res) => {
+    const done = listSchema.parse(req.query).done === 'true';
+    const sql = done
+      ? `${SELECT} WHERE driver_id = $1 AND status IN ('livree', 'retournee', 'annulee')
+          ORDER BY updated_at DESC LIMIT 30`
+      : `${SELECT} WHERE driver_id = $1 AND status IN ('assignee', 'recuperee', 'en_livraison', 'echec')
+          ORDER BY scheduled_date NULLS LAST, created_at`;
+    const { rows } = await withContext(pool, contextOf(req.account!),
+      (c) => c.query(sql, [req.account!.id]));
+    res.json(rows);
+  });
+
+  router.post('/:id/status', async (req, res) => {
+    const orderId = z.uuid('Identifiant invalide.').parse(req.params.id);
+    const { status, note } = statusSchema.parse(req.body);
+    const order = await withContext(pool, contextOf(req.account!), async (c) => {
+      const current = await c.query(
+        'SELECT status FROM orders WHERE id = $1 AND driver_id = $2 FOR UPDATE',
+        [orderId, req.account!.id],
+      );
+      if (!current.rows[0]) throw new HttpError(404, 'Course introuvable.');
+      if (current.rows[0].status === status) throw new HttpError(409, 'La course a déjà ce statut.');
+      await c.query(`SELECT set_config('app.status_note', $1, true)`, [note]);
+      await c.query('UPDATE orders SET status = $2 WHERE id = $1', [orderId, status]);
+      return (await c.query(`${SELECT} WHERE id = $1`, [orderId])).rows[0];
+    });
+    res.json(order);
+  });
+
+  return router;
+}
