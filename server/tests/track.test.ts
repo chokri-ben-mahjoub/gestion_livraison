@@ -59,7 +59,7 @@ describe('suivi public', () => {
 
   it('limite le nombre de recherches', async () => {
     let status = 0;
-    for (let i = 0; i < 61 && status !== 429; i += 1) {
+    for (let i = 0; i < 201 && status !== 429; i += 1) {
       status = (await request(app).get('/api/track/abc')).status;
     }
     expect(status).toBe(429);

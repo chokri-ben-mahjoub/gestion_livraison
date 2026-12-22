@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
+import InstallerApp from '../components/InstallerApp';
+import PartagePosition from '../components/PartagePosition';
 import PhotoLivraison from '../components/PhotoLivraison';
 import StatusBadge from '../components/StatusBadge';
 import WhatsAppButton from '../components/WhatsAppButton';
@@ -107,6 +109,12 @@ export default function MesCourses() {
     queryFn: () => authRequest<{ total: string; count: number }>('/courses/cash'),
     refetchInterval: 30_000,
   });
+  // Indépendant de l'onglet affiché : le partage continue pendant qu'on consulte les courses terminées.
+  const current = useQuery({
+    queryKey: ['courses', false],
+    queryFn: () => authRequest<Course[]>('/courses?done=false'),
+    refetchInterval: 30_000,
+  });
   const { data, error } = useQuery({
     queryKey: ['courses', done],
     queryFn: () => authRequest<Course[]>(`/courses?done=${done}`),
@@ -122,6 +130,8 @@ export default function MesCourses() {
           <span className="text-2xl font-extrabold whitespace-nowrap">{money(cash.data.total)}</span>
         </p>
       )}
+      <InstallerApp />
+      <PartagePosition delivering={current.data?.some((c) => c.status === 'en_livraison') ?? false} />
       <div className="grid grid-cols-2 gap-2">
         {[false, true].map((value) => (
           <button key={String(value)} aria-pressed={done === value} onClick={() => setDone(value)}

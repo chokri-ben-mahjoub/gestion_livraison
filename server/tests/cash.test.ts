@@ -170,3 +170,36 @@ describe('preuve de livraison', () => {
     expect(await photo(admin, id)).toBeNull();
   });
 });
+
+describe('position du livreur sur la carte', () => {
+  const share = (token: string, latitude = 36.8, longitude = 10.18) =>
+    request(app).put('/api/courses/position').set(bearer(token)).send({ latitude, longitude });
+  const track = async (id: string) => {
+    const { body } = await get(admin, `/orders/${id}`);
+    return (await request(app).get(`/api/track/${body.trackingNumber}`)).body;
+  };
+  const move = (id: string, status: string) => post(driver.token, `/courses/${id}/status`, { status, note: 'essai' });
+
+  it('n’est visible que pendant la livraison du colis', async () => {
+    await owner(DB, `UPDATE orders SET status = 'annulee' WHERE status = 'en_livraison'`);
+    const id = await order(5, false);
+    expect((await share(driver.token)).status).toBe(409);
+    await move(id, 'recuperee');
+    await move(id, 'en_livraison');
+    expect((await share(driver.token, 100)).status).toBe(400);
+    expect((await share(admin)).status).toBe(403);
+    expect((await share(driver.token)).status).toBe(204);
+    expect((await track(id)).position).toMatchObject({ latitude: 36.8, longitude: 10.18 });
+    const autre = await order(5, false);
+    expect((await track(autre)).position).toBeNull();
+
+    await owner(DB, `UPDATE driver_positions SET updated_at = now() - interval '6 minutes'`);
+    expect((await track(id)).position).toBeNull();
+    await share(driver.token);
+    await request(app).delete('/api/courses/position').set(bearer(driver.token));
+    expect((await track(id)).position).toBeNull();
+    await share(driver.token);
+    await move(id, 'livree');
+    expect((await track(id)).position).toBeNull();
+  });
+});

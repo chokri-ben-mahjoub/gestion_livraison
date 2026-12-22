@@ -1,12 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
+import { lazy, Suspense, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { request } from '../api';
+import type { Position } from '../components/CarteSuivi';
 import Icon, { type IconName } from '../components/Icon';
 import { buttonClass, ErrorMessage, Field } from '../components/ui';
 import type { Status } from '../orders';
 
+// La carte n'est téléchargée que lorsqu'il y a une position à montrer.
+const CarteSuivi = lazy(() => import('../components/CarteSuivi'));
+
 interface Tracking {
+  position: Position | null;
   trackingNumber: string;
   companyName: string;
   deliveryCity: string;
@@ -41,7 +46,7 @@ function Progress({ step }: { step: number }) {
           {index > 0 && (
             <span aria-hidden="true" className={`absolute top-5 right-1/2 h-1 w-full ${index <= step ? 'bg-brand-600' : 'bg-slate-200'}`} />
           )}
-          <span className={`relative grid size-11 place-items-center rounded-full border-4 border-white ${index <= step ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+          <span className={`relative z-[1] grid size-11 place-items-center rounded-full border-4 border-white ${index <= step ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
             <Icon name={icon} />
           </span>
           <span className={`text-center text-[11px] font-semibold ${index <= step ? 'text-slate-900' : 'text-slate-500'}`}>{label}</span>
@@ -58,7 +63,8 @@ export default function Suivi() {
     queryKey: ['track', numero],
     queryFn: () => request<Tracking>(`/track/${encodeURIComponent(numero!)}`),
     enabled: Boolean(numero),
-    refetchInterval: (query) => (query.state.data ? 60_000 : false),
+    refetchInterval: (query) => (query.state.data
+      ? (query.state.data.status === 'en_livraison' ? 20_000 : 60_000) : false),
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -88,6 +94,11 @@ export default function Suivi() {
             </p>
           </div>
           {reached[data.status] !== undefined && <Progress step={reached[data.status]!} />}
+          {data.position && (
+            <Suspense fallback={<p className="text-sm">Chargement de la carte…</p>}>
+              <CarteSuivi position={data.position} />
+            </Suspense>
+          )}
           <ol className="space-y-3">
             {[...data.history].reverse().map((event, index) => (
               <li key={index}

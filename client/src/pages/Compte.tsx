@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useAuth } from '../auth';
 import NewPasswordFields, { readPasswordForm } from '../components/NewPasswordFields';
+import InstallerApp from '../components/InstallerApp';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 
 function Indicatif() {
@@ -56,6 +57,7 @@ export default function Compte() {
         <button className={`${buttonClass} w-full`} disabled={save.isPending}>Enregistrer</button>
       </form>
       {session!.user.role === 'company_admin' && <Indicatif />}
+      <InstallerApp />
     </section>
   );
 }

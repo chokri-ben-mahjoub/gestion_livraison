@@ -10,7 +10,7 @@ const notFound = () => new HttpError(404, 'Aucune livraison ne correspond à ce 
 /** Suivi sans compte. Le débit est limité pour empêcher d'essayer des numéros en série. */
 export function trackRouter(pool: pg.Pool): Router {
   const router = Router();
-  router.use(limit(60, 'Trop de recherches. Réessayez dans quelques minutes.'));
+  router.use(limit(200, 'Trop de recherches. Réessayez dans quelques minutes.'));
 
   router.get('/:number', async (req, res) => {
     const parsed = number.safeParse(req.params.number);
@@ -18,7 +18,10 @@ export function trackRouter(pool: pg.Pool): Router {
     const { rows } = await pool.query('SELECT * FROM track_order($1)', [parsed.data]);
     const last = rows.at(-1);
     if (!last) throw notFound();
+    const position = await pool.query(
+      'SELECT latitude, longitude, updated_at AS "updatedAt" FROM track_position($1)', [parsed.data]);
     res.json({
+      position: position.rows[0] ?? null,
       trackingNumber: last.tracking_number,
       companyName: last.company_name,
       deliveryCity: last.delivery_city,

@@ -20,7 +20,10 @@ import { trackRouter } from './routes/track.js';
 export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
-  app.use(helmet());
+  app.use(helmet({
+    // Fonds de carte du suivi.
+    contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'] } },
+  }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 

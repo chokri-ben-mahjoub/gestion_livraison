@@ -42,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession((current) => current?.company ? { ...current, company: { ...current.company, dialCode } } : current);
     },
     async signOut() {
+      // Le livreur qui se déconnecte ne doit plus apparaître sur la carte.
+      if (session?.user.role === 'driver') await authRequest('/courses/position', undefined, 'DELETE').catch(() => {});
       await request('/auth/logout', undefined, 'POST');
       queryClient.clear();
       setSession(keepSession(null));

@@ -79,6 +79,30 @@ export function coursesRouter(pool: pg.Pool): Router {
     res.status(204).end();
   });
 
+  // Position actuelle, gardée seulement pendant qu'une livraison est en cours.
+  router.put('/position', async (req, res) => {
+    const { latitude, longitude } = z.object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    }).parse(req.body);
+    await withContext(pool, contextOf(req.account!), async (c) => {
+      const delivering = await c.query(
+        `SELECT 1 FROM orders WHERE driver_id = $1 AND status = 'en_livraison' LIMIT 1`, [req.account!.id]);
+      if (!delivering.rowCount) throw new HttpError(409, 'Aucune livraison en cours.');
+      await c.query(
+        `INSERT INTO driver_positions (driver_id, company_id, latitude, longitude) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (driver_id) DO UPDATE SET latitude = $3, longitude = $4, updated_at = now()`,
+        [req.account!.id, req.account!.company_id, latitude, longitude]);
+    });
+    res.status(204).end();
+  });
+
+  router.delete('/position', async (req, res) => {
+    await withContext(pool, contextOf(req.account!),
+      (c) => c.query('DELETE FROM driver_positions WHERE driver_id = $1', [req.account!.id]));
+    res.status(204).end();
+  });
+
   router.post('/:id/status', async (req, res) => {
     const orderId = z.uuid('Identifiant invalide.').parse(req.params.id);
     const { status, note } = statusSchema.parse(req.body);
