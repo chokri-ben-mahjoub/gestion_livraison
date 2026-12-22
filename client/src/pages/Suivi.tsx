@@ -47,7 +47,7 @@ function Progress({ step }: { step: number }) {
           {index > 0 && (
             <span aria-hidden="true" className={`absolute top-5 end-1/2 h-1 w-full ${index <= step ? 'bg-brand-600' : 'bg-slate-200'}`} />
           )}
-          <span className={`relative z-[1] grid size-11 place-items-center rounded-full border-4 border-white ${index <= step ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+          <span className={`relative z-[1] grid size-11 place-items-center rounded-full border-4 border-surface ${index <= step ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
             <Icon name={icon} />
           </span>
           <span className={`text-center text-[11px] font-semibold ${index <= step ? 'text-slate-900' : 'text-slate-500'}`}>{label}</span>

@@ -6,6 +6,7 @@ import App from './App';
 import { AuthProvider } from './auth';
 import '@fontsource-variable/noto-sans-arabic';
 import './index.css';
+import './theme';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

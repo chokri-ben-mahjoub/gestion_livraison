@@ -2,6 +2,8 @@
 export const ar: Record<string, string> = {
   // Navigation et commun
   'Livraison': 'توصيل',
+  'Passer en mode clair': 'التبديل إلى الوضع الفاتح',
+  'Passer en mode sombre': 'التبديل إلى الوضع الداكن',
   'Tableau de bord': 'لوحة القيادة',
   'Commandes': 'الطلبات',
   'Livreurs': 'المندوبون',

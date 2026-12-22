@@ -34,7 +34,7 @@ function Carte({ order, targets, onMove }: {
 }) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: order.id });
   return (
-    <li className={`rounded-xl border border-slate-200 bg-white shadow-xs ${isDragging ? 'opacity-40' : ''}`}>
+    <li className={`rounded-xl border border-slate-200 bg-surface shadow-xs ${isDragging ? 'opacity-40' : ''}`}>
       <div ref={setNodeRef} {...attributes} {...listeners} aria-label={t('Commande {numero}, {nom}', { numero: order.trackingNumber, nom: order.recipientName })}
         className="cursor-grab touch-manipulation p-3 pb-2 select-none">
         <Contenu order={order} />
@@ -43,7 +43,7 @@ function Carte({ order, targets, onMove }: {
         {/* Alternative au glisser, pratique sur téléphone. */}
         <select aria-label={t('Affecter la commande {numero}', { numero: order.trackingNumber })} value={order.driverId ?? WAITING}
           onChange={(e) => onMove({ orderId: order.id, driverId: e.target.value === WAITING ? null : e.target.value })}
-          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm">
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-sm">
           <option value={WAITING}>{t('En attente')}</option>
           {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
@@ -60,7 +60,7 @@ function Colonne({ id, title, count, children }: { id: string; title: ReactNode;
       className={`flex flex-col gap-3 rounded-2xl border-2 border-dashed p-3 transition md:w-72 md:shrink-0 ${isOver ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-slate-100/60'}`}>
       <h2 className="flex items-center gap-2 px-1">
         {title}
-        <span className="ms-auto rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-600">{count}</span>
+        <span className="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-slate-600">{count}</span>
       </h2>
       <ul className="min-h-20 space-y-2">{children}</ul>
     </section>
@@ -160,7 +160,7 @@ export default function Affectation() {
             {/* Sans animation de retour : la carte a changé de colonne, la copie resterait affichée. */}
             <DragOverlay dropAnimation={null}>
               {current && (
-                <div className="rotate-2 cursor-grabbing rounded-xl border border-brand-400 bg-white p-3 shadow-2xl">
+                <div className="rotate-2 cursor-grabbing rounded-xl border border-brand-400 bg-surface p-3 shadow-2xl">
                   <Contenu order={current} />
                 </div>
               )}

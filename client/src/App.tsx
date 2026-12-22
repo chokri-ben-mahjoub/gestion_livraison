@@ -5,6 +5,7 @@ import { useAuth } from './auth';
 import Icon, { type IconName } from './components/Icon';
 import { Avatar, buttonClass } from './components/ui';
 import Langue from './components/Langue';
+import Theme from './components/Theme';
 import Accueil from './pages/Accueil';
 import Entreprises from './pages/admin/Entreprises';
 import Plans from './pages/admin/Plans';
@@ -84,7 +85,7 @@ export default function App() {
   return (
     <div className="min-h-screen">
       {side && (
-        <aside className="fixed inset-y-0 start-0 z-20 hidden w-64 flex-col border-e border-slate-200/80 bg-white p-4 lg:flex print:hidden">
+        <aside className="fixed inset-y-0 start-0 z-20 hidden w-64 flex-col border-e border-slate-200/80 bg-surface p-4 lg:flex print:hidden">
           <div className="px-2 py-2"><Logo /></div>
           <nav className="mt-6 space-y-1">
             {links.map(([to, label, icon]) => (
@@ -92,7 +93,10 @@ export default function App() {
             ))}
           </nav>
           <div className="mt-auto space-y-1 border-t border-slate-100 pt-4">
-            <Langue className="w-full text-start" />
+            <div className="flex items-center gap-1">
+              <Langue className="flex-1 text-start" />
+              <Theme />
+            </div>
             <div className="flex items-center gap-3 px-2 pb-2">
               <Avatar name={session!.user.fullName} />
               <div className="min-w-0 text-sm">
@@ -108,12 +112,13 @@ export default function App() {
       )}
 
       <div className={side ? 'lg:ps-64 print:ps-0' : ''}>
-        <header className={`sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur-lg print:hidden ${side ? 'lg:hidden' : ''}`}>
+        <header className={`sticky top-0 z-10 border-b border-slate-200/70 bg-surface/80 backdrop-blur-lg print:hidden ${side ? 'lg:hidden' : ''}`}>
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
             <Logo />
             {session ? (
               <div className="flex gap-1">
                 <Langue />
+                <Theme />
                 <Link to="/compte" aria-label={t('Mon compte')} className="rounded-xl p-2.5 text-slate-600 hover:bg-slate-100">
                   <Icon name="user" />
                 </Link>
@@ -124,6 +129,7 @@ export default function App() {
             ) : !loading && (
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Langue />
+                <Theme />
                 <Link to="/suivi" className="hidden rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100 sm:block">{t('Suivre un colis')}</Link>
                 <Link to="/connexion" className="rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">{t('Connexion')}</Link>
                 <Link to="/inscription" className={`${buttonClass} max-sm:hidden`}>{t('Essai gratuit')}</Link>
@@ -162,7 +168,7 @@ export default function App() {
       </div>
 
       {side && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-lg lg:hidden print:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-surface/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-lg lg:hidden print:hidden">
           {links.map(([to, label, icon]) => (
             <NavLink key={to} to={to} className={tabClass}><Icon name={icon} />{label}</NavLink>
           ))}

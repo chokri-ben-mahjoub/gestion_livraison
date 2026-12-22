@@ -14,7 +14,7 @@ const heading = 'text-[10px] font-bold tracking-[0.18em] text-slate-500 uppercas
 function Bon({ order, company }: { order: OrderDetail; company: string }) {
   const money = useMoney();
   return (
-    <article className="flex min-h-[296mm] w-[210mm] flex-col bg-white p-[14mm] text-slate-900">
+    <article className="papier flex min-h-[296mm] w-[210mm] flex-col bg-white p-[14mm] text-slate-900">
       <header className="flex items-start justify-between gap-6 border-b-4 border-brand-600 pb-6">
         <div>
           <p className="text-2xl font-extrabold tracking-tight break-words">{company}</p>
@@ -74,7 +74,7 @@ function Bon({ order, company }: { order: OrderDetail; company: string }) {
 export function Etiquette({ order, company }: { order: OrderDetail; company: string }) {
   const money = useMoney();
   return (
-    <article className="flex h-[149mm] w-[100mm] flex-col overflow-hidden bg-white p-[5mm] text-black">
+    <article className="papier flex h-[149mm] w-[100mm] flex-col overflow-hidden bg-white p-[5mm] text-black">
       <header className="flex items-center justify-between gap-2 border-b-2 border-black pb-2">
         <span className="truncate text-lg font-extrabold">{company}</span>
         {order.scheduledDate && <span className="shrink-0 text-sm font-bold">{date(`${order.scheduledDate}T00:00:00`)}</span>}

@@ -63,7 +63,7 @@ export default function Inscription() {
         <div className="grid gap-3 sm:grid-cols-3">
           {plans.map((plan, index) => (
             <label key={plan.code}
-              className="cursor-pointer rounded-xl border border-slate-300 bg-white p-4 has-checked:border-brand-600 has-checked:ring-2 has-checked:ring-brand-200">
+              className="cursor-pointer rounded-xl border border-slate-300 bg-surface p-4 has-checked:border-brand-600 has-checked:ring-2 has-checked:ring-brand-200">
               <input type="radio" name="planCode" value={plan.code} defaultChecked={index === 0} className="me-2" />
               <span className="font-semibold">{plan.name}</span>
               <p className="mt-2 text-xl font-bold">{euros.format(Number(plan.priceMonthly))}<span className="text-sm font-normal">{' '}{t('/ mois')}</span></p>

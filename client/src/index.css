@@ -14,6 +14,7 @@
   --color-brand-800: #4423a3;
   --color-brand-900: #392082;
   --color-brand-950: #221154;
+  --color-surface: #fff;
 }
 
 @layer base {
@@ -28,7 +29,7 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.10)];
+    @apply rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.10)];
   }
   .card-hover {
     @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_16px_32px_-16px_rgb(98_54_232/0.35)];
@@ -40,7 +41,7 @@
     @apply font-medium text-brand-700 underline-offset-4 hover:underline;
   }
   .auth-card {
-    @apply mx-auto max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_-24px_rgb(34_17_84/0.25)] sm:mt-6 sm:p-8;
+    @apply mx-auto max-w-md rounded-3xl border border-slate-200/80 bg-surface p-6 shadow-[0_24px_60px_-24px_rgb(34_17_84/0.25)] sm:mt-6 sm:p-8;
   }
 }
 
@@ -59,3 +60,36 @@
    tout en restant alignées à droite. */
 [dir='rtl'] body { text-align: right; }
 [dir='rtl'] :is(p, dd, td, figcaption, span, h1, h2) { unicode-bidi: plaintext; }
+
+/* Mode sombre : les mêmes noms de couleurs, avec d'autres valeurs. Jamais à l'impression. */
+@media screen {
+  html.sombre {
+    color-scheme: dark;
+    --color-surface: #151c2c;
+    --color-slate-50: #0b1120; --color-slate-100: #1e2739; --color-slate-200: #2b364b; --color-slate-300: #3c4962;
+    --color-slate-400: #7b8aa3; --color-slate-500: #93a1b8; --color-slate-600: #aebbd0; --color-slate-700: #cbd5e5;
+    --color-slate-800: #e2e8f2; --color-slate-900: #f1f5f9;
+    --color-brand-50: #221c45; --color-brand-100: #2c2358;
+    --color-red-50: #35161f; --color-red-100: #481c27; --color-red-200: #7f2d3a;
+    --color-red-700: #fca5a5; --color-red-900: #fecaca;
+    --color-green-50: #0f2a1e; --color-green-100: #123826;
+    --color-green-700: #86efac; --color-green-800: #a7f3c0; --color-green-900: #bbf7d0;
+    --color-emerald-700: #6ee7b7;
+    --color-amber-100: #3d2c0c; --color-amber-700: #fcd34d; --color-amber-900: #fde68a;
+    --color-orange-100: #42240f; --color-orange-900: #fed7aa;
+    --color-sky-100: #0c3049; --color-sky-900: #bae6fd;
+    --color-violet-100: #2e2152; --color-violet-900: #ddd6fe;
+  }
+  /* Textes violets : plus clairs, sans toucher au violet des boutons. */
+  html.sombre :is(.text-brand-700, .text-brand-800, .link) { color: var(--color-brand-300); }
+  /* Un bon ou une étiquette s'affiche comme il sortira de l'imprimante. */
+  html.sombre .papier {
+    color-scheme: light;
+    --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cad5e2;
+    --color-slate-400: #90a1b9; --color-slate-500: #62748e; --color-slate-600: #45556c; --color-slate-700: #314158;
+    --color-slate-800: #1d293d; --color-slate-900: #0f172b;
+    --color-brand-50: #f3f1ff; --color-brand-100: #e9e5ff;
+    color: #000;
+  }
+  html.sombre .papier .text-brand-700 { color: var(--color-brand-700); }
+}
