@@ -2,10 +2,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { authRequest } from '../api';
+import Icon from '../components/Icon';
 import OrderForm from '../components/OrderForm';
 import StatusBadge from '../components/StatusBadge';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
 import { statusInfo, useDrivers, useMoney, type OrderList } from '../orders';
+import { MAX_LABELS } from './Etiquettes';
 
 /** Les dates saisies sont locales ; l'API attend des instants. La date de fin est incluse. */
 function instant(day: string, offset = 0): string {
@@ -20,6 +22,8 @@ export default function Commandes() {
   const [showFilters, setShowFilters] = useState(false);
   const activeFilters = [...params.keys()].filter((key) => key !== 'page').length;
   const navigate = useNavigate();
+  // Conservée d’une page à l’autre et d’un filtre à l’autre.
+  const [selected, setSelected] = useState<string[]>([]);
   const drivers = useDrivers();
   const money = useMoney();
 
@@ -51,6 +55,13 @@ export default function Commandes() {
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const page = data?.page ?? 1;
+
+  const pageIds = data?.orders.map((o) => o.id) ?? [];
+  const pageSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+  const select = (ids: string[], checked: boolean) => setSelected((previous) => {
+    const others = previous.filter((id) => !ids.includes(id));
+    return checked ? [...others, ...ids].slice(0, MAX_LABELS) : others;
+  });
 
   return (
     <section className="space-y-5">
@@ -98,11 +109,36 @@ export default function Commandes() {
       {!data ? (!error && <p>Chargement…</p>) : data.orders.length === 0 ? (
         <p className="text-slate-600">Aucune commande.</p>
       ) : (
+        <>
+        <div className="flex min-h-11 flex-wrap items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-2 py-2 pl-1 text-sm font-semibold">
+            <input type="checkbox" className="size-5 accent-brand-600" checked={pageSelected}
+              onChange={(e) => select(pageIds, e.target.checked)} />
+            Toute la page
+          </label>
+          {selected.length > 0 && (
+            <>
+              <span className="text-sm text-slate-600" role="status">
+                {selected.length} sélectionnée{selected.length > 1 ? 's' : ''}
+                {selected.length >= MAX_LABELS && ` (maximum ${MAX_LABELS})`}
+              </span>
+              <button className={secondaryButtonClass} onClick={() => setSelected([])}>Effacer</button>
+              <Link to={`/commandes/etiquettes?ids=${selected.join(',')}`} className={`${buttonClass} ml-auto`}>
+                <Icon name="printer" /> Étiquettes ({selected.length})
+              </Link>
+            </>
+          )}
+        </div>
         <ul className="space-y-3">
           {data.orders.map((order) => (
-            <li key={order.id}>
+            <li key={order.id} className="flex items-center gap-3">
+              <label className="cursor-pointer self-stretch content-center px-1">
+                <input type="checkbox" className="size-5 accent-brand-600" checked={selected.includes(order.id)}
+                  aria-label={`Sélectionner la commande ${order.trackingNumber}`}
+                  onChange={(e) => select([order.id], e.target.checked)} />
+              </label>
               <Link to={`/commandes/${order.id}`}
-                className="block card card-hover">
+                className="block min-w-0 flex-1 card card-hover">
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-mono text-sm font-semibold">{order.trackingNumber}</span>
                   <StatusBadge status={order.status} />
@@ -118,6 +154,7 @@ export default function Commandes() {
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {pages > 1 && (

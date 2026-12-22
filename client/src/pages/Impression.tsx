@@ -71,7 +71,7 @@ function Bon({ order, company }: { order: OrderDetail; company: string }) {
   );
 }
 
-function Etiquette({ order, company }: { order: OrderDetail; company: string }) {
+export function Etiquette({ order, company }: { order: OrderDetail; company: string }) {
   const money = useMoney();
   return (
     <article className="flex h-[149mm] w-[100mm] flex-col overflow-hidden bg-white p-[5mm] text-black">

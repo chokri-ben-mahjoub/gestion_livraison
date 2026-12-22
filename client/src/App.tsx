@@ -11,6 +11,7 @@ import CommandeDetail from './pages/CommandeDetail';
 import Commandes from './pages/Commandes';
 import Compte from './pages/Compte';
 import Connexion from './pages/Connexion';
+import Etiquettes from './pages/Etiquettes';
 import Impression from './pages/Impression';
 import Inscription from './pages/Inscription';
 import Livreurs from './pages/Livreurs';
@@ -133,6 +134,7 @@ export default function App() {
               <Route path="/inscription" element={<Visitor><Inscription /></Visitor>} />
               <Route path="/espace" element={<Only role="company_admin"><TableauDeBord /></Only>} />
               <Route path="/commandes" element={<Only role="company_admin"><Commandes /></Only>} />
+              <Route path="/commandes/etiquettes" element={<Only role="company_admin"><Etiquettes /></Only>} />
               <Route path="/commandes/:id" element={<Only role="company_admin"><CommandeDetail /></Only>} />
               <Route path="/commandes/:id/imprimer" element={<Only role="company_admin"><Impression /></Only>} />
               <Route path="/livreurs" element={<Only role="company_admin"><Livreurs /></Only>} />
