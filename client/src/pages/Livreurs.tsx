@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { authRequest } from '../api';
-import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
+import { Avatar, buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 
 interface Driver {
   id: string;
@@ -37,7 +37,7 @@ function Formulaire({ driver, onClose }: { driver?: Driver; onClose: () => void 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form onSubmit={submit} className="space-y-4 card">
       <h2 className="text-lg font-semibold">{driver ? `Modifier ${driver.fullName}` : 'Nouveau livreur'}</h2>
       <ErrorMessage>{save.error?.message}</ErrorMessage>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -82,7 +82,7 @@ export default function Livreurs() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Livreurs</h1>
+          <h1 className="page-title">Livreurs</h1>
           <p className="text-sm text-slate-600">
             {!data.subscribed
               ? 'Aucun abonnement en cours.'
@@ -105,9 +105,12 @@ export default function Livreurs() {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.drivers.map((driver) => (
-            <li key={driver.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+            <li key={driver.id} className="space-y-2 card">
               <div className="flex items-start justify-between gap-2">
-                <h2 className="font-semibold break-words">{driver.fullName}</h2>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={driver.fullName} />
+                  <h2 className="font-bold break-words">{driver.fullName}</h2>
+                </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${driver.isActive ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'}`}>
                   {driver.isActive ? 'Actif' : 'Désactivé'}
                 </span>

@@ -23,22 +23,22 @@ export default function Reinitialisation() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Nouveau mot de passe</h1>
+    <section className="auth-card space-y-4">
+      <h1 className="page-title">Nouveau mot de passe</h1>
       {save.isSuccess ? (
         <>
           <p role="status">Votre mot de passe a été modifié.</p>
           <Link to="/connexion" className={buttonClass}>Se connecter</Link>
         </>
       ) : !token ? (
-        <p>Ce lien est incomplet. <Link to="/mot-de-passe-oublie" className="text-indigo-700 underline">Faire une nouvelle demande</Link></p>
+        <p>Ce lien est incomplet. <Link to="/mot-de-passe-oublie" className="link">Faire une nouvelle demande</Link></p>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <ErrorMessage>{save.error?.message}</ErrorMessage>
           <NewPasswordFields />
           <button className={`${buttonClass} w-full`} disabled={save.isPending}>Enregistrer</button>
           {save.error && (
-            <Link to="/mot-de-passe-oublie" className="block text-sm text-indigo-700 underline">Faire une nouvelle demande</Link>
+            <Link to="/mot-de-passe-oublie" className="block text-sm link">Faire une nouvelle demande</Link>
           )}
         </form>
       )}

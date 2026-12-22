@@ -13,8 +13,8 @@ export default function MotDePasseOublie() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Mot de passe oublié</h1>
+    <section className="auth-card space-y-4">
+      <h1 className="page-title">Mot de passe oublié</h1>
       {send.isSuccess ? (
         <p role="status">
           Si un compte existe avec cette adresse, un e-mail contenant un lien valable une heure vient d’être envoyé.
@@ -26,7 +26,7 @@ export default function MotDePasseOublie() {
           <button className={`${buttonClass} w-full`} disabled={send.isPending}>Recevoir un lien</button>
         </form>
       )}
-      <Link to="/connexion" className="block text-sm text-indigo-700 underline">Retour à la connexion</Link>
+      <Link to="/connexion" className="block text-sm link">Retour à la connexion</Link>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { authRequest } from '../api';
 import { useAuth } from '../auth';
 import DailyChart from '../components/DailyChart';
+import Icon, { type IconName } from '../components/Icon';
 import StatusBadge from '../components/StatusBadge';
 import { buttonClass, ErrorMessage, secondaryButtonClass } from '../components/ui';
 import { statusInfo, useMoney, type Status } from '../orders';
@@ -20,18 +21,21 @@ interface Dashboard {
   quota: { maxDrivers: number | null; maxOrders: number | null; drivers: number; orders: number } | null;
 }
 
-const card = 'rounded-xl border border-slate-200 bg-white p-4';
+const card = 'card';
 
-function Tile({ label, value, hint, to }: { label: string; value: string | number; hint?: string; to?: string }) {
+function Tile({ label, value, hint, to, icon }: {
+  label: string; value: string | number; hint?: string; to?: string; icon: IconName;
+}) {
   const content = (
     <>
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="text-2xl font-bold break-words">{value}</p>
+      <span className="mb-3 grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon name={icon} /></span>
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className="text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{value}</p>
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
     </>
   );
   return to
-    ? <Link to={to} className={`${card} block hover:border-indigo-400`}>{content}</Link>
+    ? <Link to={to} className={`${card} block card-hover`}>{content}</Link>
     : <div className={card}>{content}</div>;
 }
 
@@ -44,7 +48,7 @@ function Usage({ label, used, max }: { label: string; used: number; max: number 
       </div>
       {max !== null && (
         <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full bg-indigo-600" style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
+          <div className="h-full bg-brand-600" style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
         </div>
       )}
     </div>
@@ -65,7 +69,7 @@ export default function TableauDeBord() {
 
   const header = (
     <div>
-      <h1 className="text-2xl font-bold">Tableau de bord</h1>
+      <h1 className="page-title">Tableau de bord</h1>
       <p className="text-slate-600">{user.fullName} · {company?.name}</p>
     </div>
   );
@@ -83,8 +87,8 @@ export default function TableauDeBord() {
 
       <h2 className="font-semibold">En ce moment</h2>
       <div className="grid grid-cols-2 gap-3">
-        <Tile label="En attente d’un livreur" value={totals.waiting} to="/commandes?status=en_attente" />
-        <Tile label="En cours" value={totals.inProgress} to="/commandes" />
+        <Tile icon="clock" label="En attente d’un livreur" value={totals.waiting} to="/commandes?status=en_attente" />
+        <Tile icon="truck" label="En cours" value={totals.inProgress} to="/commandes" />
       </div>
 
       <div className="flex gap-2" role="group" aria-label="Période">
@@ -96,11 +100,11 @@ export default function TableauDeBord() {
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Commandes créées" value={totals.created} />
-        <Tile label="Livraisons réussies" value={totals.delivered}
+        <Tile icon="box" label="Commandes créées" value={totals.created} />
+        <Tile icon="check" label="Livraisons réussies" value={totals.delivered}
           hint={finished ? `${Math.round((totals.delivered / finished) * 100)} % des colis livrés ou retournés` : undefined} />
-        <Tile label="Montant encaissé" value={money(totals.collected)} hint="Sur les commandes livrées" />
-        <Tile label="Frais de livraison" value={money(totals.fees)} hint="Sur les commandes livrées" />
+        <Tile icon="cash" label="Montant encaissé" value={money(totals.collected)} hint="Sur les commandes livrées" />
+        <Tile icon="route" label="Frais de livraison" value={money(totals.fees)} hint="Sur les commandes livrées" />
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -132,7 +136,7 @@ export default function TableauDeBord() {
             {data.byStatus.map(({ status, count }) => (
               <li key={status} className="text-sm">
                 <div className="flex justify-between"><span>{statusInfo[status].label}</span><span className="font-medium">{count}</span></div>
-                <div className="h-2 rounded-r" style={{ width: `${(count / statusMax) * 100}%`, backgroundColor: '#2a78d6' }} />
+                <div className="h-2 rounded-r" style={{ width: `${(count / statusMax) * 100}%`, backgroundColor: '#6236e8' }} />
               </li>
             ))}
           </ul>
@@ -145,7 +149,7 @@ export default function TableauDeBord() {
             {data.activity.map((event, index) => (
               <li key={index} className="flex items-start justify-between gap-2 text-sm">
                 <div>
-                  <Link to={`/commandes/${event.orderId}`} className="font-mono text-indigo-700 underline">{event.trackingNumber}</Link>
+                  <Link to={`/commandes/${event.orderId}`} className="font-mono link">{event.trackingNumber}</Link>
                   <p className="text-xs text-slate-500">
                     {new Date(event.changedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                     {event.changedBy && ` · ${event.changedBy}`}
@@ -161,7 +165,7 @@ export default function TableauDeBord() {
       <div className={card}>
         <h2 className="mb-3 font-semibold">Livreurs</h2>
         {data.drivers.length === 0 ? (
-          <p className="text-sm text-slate-600">Aucun livreur. <Link to="/livreurs" className="text-indigo-700 underline">En ajouter un</Link></p>
+          <p className="text-sm text-slate-600">Aucun livreur. <Link to="/livreurs" className="link">En ajouter un</Link></p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

@@ -9,8 +9,8 @@ export default function Verification() {
   const confirm = useMutation({ mutationFn: () => request('/auth/verify', { token }) });
 
   return (
-    <section className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Confirmation de l’adresse e-mail</h1>
+    <section className="auth-card space-y-4">
+      <h1 className="page-title">Confirmation de l’adresse e-mail</h1>
       {confirm.isSuccess ? (
         <>
           <p role="status">Votre adresse est confirmée.</p>
@@ -23,7 +23,7 @@ export default function Verification() {
           <ErrorMessage>{confirm.error?.message}</ErrorMessage>
           {confirm.error ? (
             <p className="text-sm text-slate-600">
-              <Link to="/connexion" className="text-indigo-700 underline">Connectez-vous</Link> : si votre adresse
+              <Link to="/connexion" className="link">Connectez-vous</Link> : si votre adresse
               n’est pas encore confirmée, vous pourrez demander un nouveau lien.
             </p>
           ) : (

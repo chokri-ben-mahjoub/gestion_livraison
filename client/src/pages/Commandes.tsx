@@ -56,7 +56,7 @@ export default function Commandes() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Commandes</h1>
+          <h1 className="page-title">Commandes</h1>
           {data && <p className="text-sm text-slate-600">{data.total} résultat{data.total > 1 ? 's' : ''}</p>}
         </div>
         <button className={buttonClass} onClick={() => setCreating(true)}>Nouvelle commande</button>
@@ -74,7 +74,7 @@ export default function Commandes() {
         {showFilters ? 'Masquer les filtres' : `Filtrer${activeFilters ? ` (${activeFilters})` : ''}`}
       </button>
       <div id="filtres"
-        className={`${showFilters ? 'grid' : 'hidden'} gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid sm:grid-cols-3`}>
+        className={`${showFilters ? 'grid' : 'hidden'} gap-3 card sm:grid sm:grid-cols-3`}>
         <Field label="Recherche" placeholder="N° de suivi, nom, téléphone" type="search" {...filter('q')} />
         <Select label="Statut" {...filter('status')}>
           <option value="">Tous</option>
@@ -102,7 +102,7 @@ export default function Commandes() {
           {data.orders.map((order) => (
             <li key={order.id}>
               <Link to={`/commandes/${order.id}`}
-                className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-400">
+                className="block card card-hover">
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-mono text-sm font-semibold">{order.trackingNumber}</span>
                   <StatusBadge status={order.status} />

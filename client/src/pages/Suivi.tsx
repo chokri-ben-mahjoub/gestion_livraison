@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { request } from '../api';
+import Icon, { type IconName } from '../components/Icon';
 import { buttonClass, ErrorMessage, Field } from '../components/ui';
 import type { Status } from '../orders';
 
@@ -25,6 +26,31 @@ const labels: Record<Status, string> = {
   annulee: 'Annulée',
 };
 
+const steps: [IconName, string][] = [['box', 'Enregistrée'], ['user', 'Confiée'], ['truck', 'En route'], ['check', 'Livrée']];
+// Étape atteinte pour chaque statut ; les fins anormales n'affichent pas la progression.
+const reached: Partial<Record<Status, number>> = {
+  en_attente: 0, assignee: 1, recuperee: 2, en_livraison: 2, livree: 3,
+};
+
+function Progress({ step }: { step: number }) {
+  return (
+    <ol className="flex" aria-label="Progression de la livraison">
+      {steps.map(([icon, label], index) => (
+        <li key={label} aria-current={index === step ? 'step' : undefined}
+          className="relative flex flex-1 flex-col items-center gap-1.5">
+          {index > 0 && (
+            <span aria-hidden="true" className={`absolute top-5 right-1/2 h-1 w-full ${index <= step ? 'bg-brand-600' : 'bg-slate-200'}`} />
+          )}
+          <span className={`relative grid size-11 place-items-center rounded-full border-4 border-white ${index <= step ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+            <Icon name={icon} />
+          </span>
+          <span className={`text-center text-[11px] font-semibold ${index <= step ? 'text-slate-900' : 'text-slate-500'}`}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function Suivi() {
   const { numero } = useParams();
   const navigate = useNavigate();
@@ -43,7 +69,7 @@ export default function Suivi() {
 
   return (
     <section className="mx-auto max-w-md space-y-5">
-      <h1 className="text-2xl font-bold">Suivre ma livraison</h1>
+      <h1 className="page-title">Suivre ma livraison</h1>
       <form key={numero ?? ''} onSubmit={submit} className="space-y-3">
         <Field label="Numéro de suivi" name="numero" defaultValue={numero} placeholder="LV…"
           autoComplete="off" autoCapitalize="characters" required />
@@ -53,18 +79,19 @@ export default function Suivi() {
       <ErrorMessage>{error?.message}</ErrorMessage>
       {isFetching && !data && <p>Recherche…</p>}
       {data && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="space-y-4 card">
           <div>
             <p className="font-mono text-sm break-all text-slate-600">{data.trackingNumber}</p>
-            <p className="text-xl font-bold">{labels[data.status]}</p>
+            <p className="text-2xl font-extrabold tracking-tight">{labels[data.status]}</p>
             <p className="text-sm break-words text-slate-600">
               {data.companyName} · livraison à {data.deliveryCity}
             </p>
           </div>
+          {reached[data.status] !== undefined && <Progress step={reached[data.status]!} />}
           <ol className="space-y-3">
             {[...data.history].reverse().map((event, index) => (
               <li key={index}
-                className={`border-l-2 pl-3 text-sm ${index === 0 ? 'border-indigo-600 font-medium' : 'border-slate-300 text-slate-600'}`}>
+                className={`border-l-2 pl-3 text-sm ${index === 0 ? 'border-brand-600 font-medium' : 'border-slate-300 text-slate-600'}`}>
                 <p>{labels[event.status]}</p>
                 <p className="text-xs">
                   {new Date(event.changedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}

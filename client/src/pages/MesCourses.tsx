@@ -33,7 +33,7 @@ function Carte({ course }: { course: Course }) {
   const address = `${course.deliveryAddress}, ${course.deliveryCity}`;
 
   return (
-    <li className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <li className="space-y-3 card">
       <div className="flex items-start justify-between gap-2">
         <span className="font-mono text-sm font-semibold">{course.trackingNumber}</span>
         <StatusBadge status={course.status} />
@@ -98,7 +98,7 @@ export default function MesCourses() {
 
   return (
     <section className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-2xl font-bold">Mes courses</h1>
+      <h1 className="page-title">Mes courses</h1>
       <div className="grid grid-cols-2 gap-2">
         {[false, true].map((value) => (
           <button key={String(value)} aria-pressed={done === value} onClick={() => setDone(value)}

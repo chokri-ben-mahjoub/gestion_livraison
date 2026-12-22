@@ -27,16 +27,16 @@ export default function Connexion() {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Connexion</h1>
+    <form onSubmit={submit} className="auth-card space-y-4">
+      <h1 className="page-title">Connexion</h1>
       <ErrorMessage>{error}</ErrorMessage>
       {unverified && <ResendVerification key={unverified} email={unverified} />}
       <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
       <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" required />
       <button className={`${buttonClass} w-full`} disabled={busy}>Se connecter</button>
-      <Link to="/mot-de-passe-oublie" className="block text-sm text-indigo-700 underline">Mot de passe oublié ?</Link>
+      <Link to="/mot-de-passe-oublie" className="block text-sm link">Mot de passe oublié ?</Link>
       <p className="text-sm text-slate-600">
-        Pas encore de compte ? <Link to="/inscription" className="text-indigo-700 underline">Inscrire mon entreprise</Link>
+        Pas encore de compte ? <Link to="/inscription" className="link">Inscrire mon entreprise</Link>
       </p>
     </form>
   );

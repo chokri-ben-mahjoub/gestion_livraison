@@ -53,7 +53,7 @@ function Carte({ company, plans }: { company: AdminCompany; plans: AdminPlan[] }
 
   const suspended = company.status === 'suspendue';
   return (
-    <li className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <li className="space-y-3 card">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold break-words">{company.name}</h2>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${suspended ? 'bg-red-100 text-red-900' : 'bg-green-100 text-green-900'}`}>
@@ -141,10 +141,10 @@ export default function Entreprises() {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">Entreprises</h1>
+      <h1 className="page-title">Entreprises</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-slate-200 bg-white p-4">
+          <div key={label} className="card">
             <p className="text-sm text-slate-600">{label}</p>
             <p className="text-2xl font-bold">{value}</p>
           </div>

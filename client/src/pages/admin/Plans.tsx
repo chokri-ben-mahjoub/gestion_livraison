@@ -32,7 +32,7 @@ function Formulaire({ plan, onClose }: { plan?: AdminPlan; onClose: () => void }
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form onSubmit={submit} className="space-y-4 card">
       <h2 className="text-lg font-semibold">{plan ? `Modifier ${plan.name}` : 'Nouveau plan'}</h2>
       <ErrorMessage>{save.error?.message}</ErrorMessage>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -72,7 +72,7 @@ export default function Plans() {
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Plans</h1>
+        <h1 className="page-title">Plans</h1>
         <button className={buttonClass} onClick={() => setEditing('nouveau')}>Nouveau plan</button>
       </div>
       {editing && (
@@ -82,7 +82,7 @@ export default function Plans() {
       <ErrorMessage>{toggle.error?.message}</ErrorMessage>
       <ul className="grid gap-3 sm:grid-cols-3">
         {data.map((plan) => (
-          <li key={plan.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+          <li key={plan.id} className="space-y-2 card">
             <h2 className="font-semibold break-words">{plan.name}{!plan.isActive && ' (retiré)'}</h2>
             <p className="text-xl font-bold">{Number(plan.priceMonthly).toLocaleString('fr-FR')} € / mois</p>
             <p className="text-sm text-slate-600">Livreurs : {plan.maxDrivers ?? 'illimités'}</p>

@@ -26,7 +26,7 @@ export default function OrderForm({ order, onClose }: { order?: Order; onClose: 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form onSubmit={submit} className="space-y-4 card">
       <h2 className="text-lg font-semibold">{order ? 'Modifier la commande' : 'Nouvelle commande'}</h2>
       <ErrorMessage>{save.error?.message}</ErrorMessage>
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,1 +1,53 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-brand-50: #f3f1ff;
+  --color-brand-100: #e9e5ff;
+  --color-brand-200: #d5ceff;
+  --color-brand-300: #b4a7ff;
+  --color-brand-400: #9078fb;
+  --color-brand-500: #7453f5;
+  --color-brand-600: #6236e8;
+  --color-brand-700: #5228c9;
+  --color-brand-800: #4423a3;
+  --color-brand-900: #392082;
+  --color-brand-950: #221154;
+}
+
+@layer base {
+  body {
+    background-image:
+      radial-gradient(60rem 30rem at 100% -10%, rgb(116 83 245 / 0.10), transparent 60%),
+      radial-gradient(40rem 24rem at -10% 10%, rgb(14 165 233 / 0.08), transparent 60%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.10)];
+  }
+  .card-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_16px_32px_-16px_rgb(98_54_232/0.35)];
+  }
+  .page-title {
+    @apply text-2xl font-extrabold tracking-tight sm:text-3xl;
+  }
+  .link {
+    @apply font-medium text-brand-700 underline-offset-4 hover:underline;
+  }
+  .auth-card {
+    @apply mx-auto max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_-24px_rgb(34_17_84/0.25)] sm:mt-6 sm:p-8;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

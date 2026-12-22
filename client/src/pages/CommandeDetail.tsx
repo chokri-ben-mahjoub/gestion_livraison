@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
+import Icon from '../components/Icon';
+import QrCode, { trackingUrl } from '../components/QrCode';
 import OrderForm from '../components/OrderForm';
 import StatusBadge from '../components/StatusBadge';
 import { ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
@@ -51,19 +53,34 @@ export default function CommandeDetail() {
 
   return (
     <section className="space-y-5">
-      <Link to="/commandes" className="text-sm text-indigo-700 underline">← Toutes les commandes</Link>
+      <Link to="/commandes" className="text-sm link">← Toutes les commandes</Link>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-xl font-bold sm:text-2xl">{order.trackingNumber}</h1>
         <StatusBadge status={order.status} />
-        <Link to={`/suivi/${order.trackingNumber}`} target="_blank" className="text-sm text-indigo-700 underline">
+        <Link to={`/suivi/${order.trackingNumber}`} target="_blank" className="text-sm link">
           Page de suivi client
         </Link>
+      </div>
+
+      <div className="card flex flex-wrap items-center gap-5">
+        <QrCode value={trackingUrl(order.trackingNumber)} className="size-28 rounded-xl border border-slate-200" />
+        <div className="min-w-0 flex-1 space-y-3">
+          <p className="text-sm text-slate-600">Le QR code ouvre la page de suivi du client.</p>
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/commandes/${order.id}/imprimer`} className={secondaryButtonClass}>
+              <Icon name="printer" className="size-4" /> Bon de livraison
+            </Link>
+            <Link to={`/commandes/${order.id}/imprimer?format=etiquette`} className={secondaryButtonClass}>
+              <Icon name="qr" className="size-4" /> Étiquette colis
+            </Link>
+          </div>
+        </div>
       </div>
 
       {editing ? (
         <OrderForm order={order} onClose={() => setEditing(false)} />
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="card">
           <dl className="grid gap-3 sm:grid-cols-2">
             {details.filter(([, value]) => value).map(([label, value]) => (
               <div key={label}>
@@ -79,7 +96,7 @@ export default function CommandeDetail() {
       )}
 
       {open && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="space-y-4 card">
           <ErrorMessage>{change.error?.message}</ErrorMessage>
           <Select label="Livreur" value={order.driverId ?? ''} disabled={change.isPending}
             onChange={(e) => change.mutate({ path: 'assign', body: { driverId: e.target.value || null } })}>
@@ -102,11 +119,11 @@ export default function CommandeDetail() {
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="card">
         <h2 className="mb-3 font-semibold">Historique</h2>
         <ol className="space-y-3">
           {order.history.map((event, index) => (
-            <li key={index} className="border-l-2 border-indigo-300 pl-3 text-sm">
+            <li key={index} className="border-l-2 border-brand-300 pl-3 text-sm">
               <p className="font-medium">{statusInfo[event.status].label}</p>
               <p className="text-slate-600">
                 {dateTime(event.changedAt)}{event.changedBy && ` · ${event.changedBy}`}

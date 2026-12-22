@@ -33,7 +33,7 @@ export const statusInfo: Record<Status, { label: string; badge: string }> = {
   en_attente: { label: 'En attente', badge: 'bg-amber-100 text-amber-900' },
   assignee: { label: 'Assignée', badge: 'bg-sky-100 text-sky-900' },
   recuperee: { label: 'Récupérée', badge: 'bg-violet-100 text-violet-900' },
-  en_livraison: { label: 'En livraison', badge: 'bg-indigo-100 text-indigo-900' },
+  en_livraison: { label: 'En livraison', badge: 'bg-brand-100 text-brand-800' },
   livree: { label: 'Livrée', badge: 'bg-green-100 text-green-900' },
   echec: { label: 'Échec de livraison', badge: 'bg-red-100 text-red-900' },
   retournee: { label: 'Retournée', badge: 'bg-orange-100 text-orange-900' },

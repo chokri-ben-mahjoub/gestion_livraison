@@ -19,8 +19,8 @@ export default function Compte() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Mon compte</h1>
+    <section className="auth-card space-y-4">
+      <h1 className="page-title">Mon compte</h1>
       <p className="break-words text-slate-600">{session!.user.fullName} · {session!.user.email}</p>
       <form onSubmit={submit} className="space-y-4">
         <h2 className="font-semibold">Changer de mot de passe</h2>

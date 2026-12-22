@@ -34,25 +34,25 @@ export default function Inscription() {
 
   if (sentTo) {
     return (
-      <section className="mx-auto max-w-sm space-y-4">
-        <h1 className="text-2xl font-bold">Vérifiez votre boîte mail</h1>
+      <section className="auth-card space-y-4">
+        <h1 className="page-title">Vérifiez votre boîte mail</h1>
         <p className="break-words">
           Un lien de confirmation valable 24 heures a été envoyé à <strong>{sentTo}</strong>.
           Ouvrez-le pour activer votre compte. Pensez à regarder dans les courriers indésirables.
         </p>
         <ResendVerification email={sentTo} />
         <p className="text-sm text-slate-600">
-          Adresse erronée ? <button type="button" className="text-indigo-700 underline"
+          Adresse erronée ? <button type="button" className="link"
             onClick={() => { setSentTo(''); setBusy(false); }}>Recommencer l’inscription</button>
         </p>
-        <Link to="/connexion" className="block text-sm text-indigo-700 underline">Aller à la connexion</Link>
+        <Link to="/connexion" className="block text-sm link">Aller à la connexion</Link>
       </section>
     );
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-2xl font-bold">Inscrire mon entreprise</h1>
+    <form onSubmit={submit} className="auth-card max-w-3xl space-y-5">
+      <h1 className="page-title">Inscrire mon entreprise</h1>
       <ErrorMessage>{error}</ErrorMessage>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nom de l’entreprise" name="companyName" autoComplete="organization" required />
@@ -66,7 +66,7 @@ export default function Inscription() {
         <div className="grid gap-3 sm:grid-cols-3">
           {plans.map((plan, index) => (
             <label key={plan.code}
-              className="cursor-pointer rounded-xl border border-slate-300 bg-white p-4 has-checked:border-indigo-600 has-checked:ring-2 has-checked:ring-indigo-200">
+              className="cursor-pointer rounded-xl border border-slate-300 bg-white p-4 has-checked:border-brand-600 has-checked:ring-2 has-checked:ring-brand-200">
               <input type="radio" name="planCode" value={plan.code} defaultChecked={index === 0} className="mr-2" />
               <span className="font-semibold">{plan.name}</span>
               <p className="mt-2 text-xl font-bold">{euros.format(Number(plan.priceMonthly))}<span className="text-sm font-normal"> / mois</span></p>
@@ -80,7 +80,7 @@ export default function Inscription() {
       </fieldset>
       <button className={`${buttonClass} w-full sm:w-auto`} disabled={busy || plans.length === 0}>Créer mon compte</button>
       <p className="text-sm text-slate-600">
-        Déjà inscrit ? <Link to="/connexion" className="text-indigo-700 underline">Se connecter</Link>
+        Déjà inscrit ? <Link to="/connexion" className="link">Se connecter</Link>
       </p>
     </form>
   );
