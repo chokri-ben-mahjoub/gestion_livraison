@@ -5,3 +5,4 @@ dist/
 !.env.example
 # Comptes de test locaux (mots de passe)
 server/dev-accounts.example.json
+.vercel/

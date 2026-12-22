@@ -2,10 +2,13 @@ import pg from 'pg';
 import { config } from '../config.js';
 
 export function createPool(database = config.dbName): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     host: config.dbHost, port: config.dbPort, database,
-    user: 'app_user', password: config.appPassword(),
+    user: 'app_user', password: config.appPassword(), ssl: config.dbSsl,
   });
+  // Une base hébergée ferme les connexions inactives : sans ce gestionnaire, Node s’arrêterait.
+  pool.on('error', (error) => console.warn('Connexion à la base fermée :', error.message));
+  return pool;
 }
 
 export interface Context {

@@ -11,7 +11,7 @@ if (!email || !password || password.length < 12) {
 
 const client = new pg.Client({
   host: config.dbHost, port: config.dbPort, database: config.dbName,
-  user: 'postgres', password: config.ownerPassword(),
+  user: config.ownerUser, password: config.ownerPassword(), ssl: config.dbSsl,
 });
 await client.connect();
 try {

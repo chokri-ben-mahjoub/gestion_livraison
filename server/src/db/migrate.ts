@@ -9,7 +9,7 @@ const dir = new URL('../../../db/migrations/', import.meta.url);
 export async function migrate(database = config.dbName): Promise<void> {
   const client = new pg.Client({
     host: config.dbHost, port: config.dbPort, database,
-    user: 'postgres', password: config.ownerPassword(),
+    user: config.ownerUser, password: config.ownerPassword(), ssl: config.dbSsl,
   });
   await client.connect();
   try {

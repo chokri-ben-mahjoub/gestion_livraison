@@ -1,0 +1,28 @@
+# API sur Render (offre gratuite). Base sur Neon, interface sur Vercel.
+services:
+  - type: web
+    name: livraison-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_SSL
+        value: "true"
+      - key: DB_NAME
+        value: neondb
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        sync: false
+      - key: APP_DB_PASSWORD
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

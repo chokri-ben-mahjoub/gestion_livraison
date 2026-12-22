@@ -21,6 +21,9 @@ export const config = {
   dbHost: process.env.DB_HOST ?? '127.0.0.1',
   dbPort: Number(process.env.DB_PORT ?? 5432),
   dbName: process.env.DB_NAME ?? 'livraison',
+  /** TLS avec vérification du certificat (base hébergée). */
+  dbSsl: process.env.DB_SSL === 'true',
+  ownerUser: process.env.DB_OWNER_USER || 'postgres',
   ownerPassword: () => required('DB_OWNER_PASSWORD'),
   appPassword: () => required('APP_DB_PASSWORD'),
   jwtSecret: () => required('JWT_SECRET'),
