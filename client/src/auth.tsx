@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { disablePush } from './push';
 import { authRequest, keepSession, refreshSession, request, watchSessionLost, type Session } from './api';
 
 interface Auth {
@@ -43,7 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       // Le livreur qui se déconnecte ne doit plus apparaître sur la carte.
-      if (session?.user.role === 'driver') await authRequest('/courses/position', undefined, 'DELETE').catch(() => {});
+      if (session?.user.role === 'driver') {
+        await authRequest('/courses/position', undefined, 'DELETE').catch(() => {});
+        // Un téléphone déconnecté ne reçoit plus les courses de ce compte.
+        await disablePush().catch(() => {});
+        localStorage.removeItem(`notifications:${session.user.id}`);
+      }
       await request('/auth/logout', undefined, 'POST');
       queryClient.clear();
       setSession(keepSession(null));

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
 import InstallerApp from '../components/InstallerApp';
+import Notifications from '../components/Notifications';
 import PartagePosition from '../components/PartagePosition';
 import PhotoLivraison from '../components/PhotoLivraison';
 import StatusBadge from '../components/StatusBadge';
@@ -131,6 +132,7 @@ export default function MesCourses() {
         </p>
       )}
       <InstallerApp />
+      <Notifications />
       <PartagePosition delivering={current.data?.some((c) => c.status === 'en_livraison') ?? false} />
       <div className="grid grid-cols-2 gap-2">
         {[false, true].map((value) => (

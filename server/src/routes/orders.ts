@@ -1,9 +1,10 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
 import { withContext } from '../db/pool.js';
 import { HttpError } from '../errors.js';
 import { contextOf, requireAuth } from '../middleware/auth.js';
+import { notifyDriver, type PushSender } from '../push.js';
 
 const STATUSES = [
   'en_attente', 'assignee', 'recuperee', 'en_livraison', 'livree', 'echec', 'retournee', 'annulee',
@@ -121,9 +122,35 @@ async function assertActiveDriver(c: pg.PoolClient, driverId: string) {
   if (!rows[0].is_active) throw new HttpError(409, 'Ce livreur est désactivé.');
 }
 
-export function ordersRouter(pool: pg.Pool): Router {
+export function ordersRouter(pool: pg.Pool, send: PushSender): Router {
   const router = Router();
   router.use(requireAuth(pool, 'company_admin'));
+
+  type Assigned = { id: string; trackingNumber: string; deliveryCity: string };
+  // Sans attendre : l'administrateur n'a pas à patienter pendant l'envoi.
+  const announce = (req: Request, driverId: string, order: Assigned) => void notifyDriver(
+    pool, contextOf(req.account!), driverId,
+    { title: 'Nouvelle course', body: `${order.deliveryCity} · ${order.trackingNumber}`, url: '/courses', tag: order.id },
+    send,
+  );
+
+  // Carnet d'adresses : les derniers destinataires à ce numéro, comparé sur ses 8 derniers chiffres.
+  router.post('/contacts', async (req, res) => {
+    const phone = z.string().max(40).transform((v) => v.replace(/\D/g, ''))
+      .pipe(z.string().min(8, 'Numéro trop court.')).parse(req.body?.phone);
+    const { rows } = await withContext(pool, contextOf(req.account!), (c) => c.query(
+      `SELECT "recipientName", "deliveryAddress", "deliveryCity" FROM (
+         SELECT DISTINCT ON (lower(recipient_name), lower(delivery_address), lower(delivery_city))
+                recipient_name AS "recipientName", delivery_address AS "deliveryAddress",
+                delivery_city AS "deliveryCity", created_at
+           FROM orders
+          WHERE right(regexp_replace(recipient_phone, '\\D', '', 'g'), 8) = right($1, 8)
+          ORDER BY lower(recipient_name), lower(delivery_address), lower(delivery_city), created_at DESC
+       ) recent ORDER BY created_at DESC LIMIT 3`,
+      [phone],
+    ));
+    res.json(rows);
+  });
 
   router.get('/', async (req, res) => {
     const filters = listSchema.parse(req.query);
@@ -173,6 +200,7 @@ export function ordersRouter(pool: pg.Pool): Router {
       );
       return findOrder(c, rows[0].id);
     });
+    if (driverId) announce(req, driverId, order);
     res.status(201).json(order);
   });
 
@@ -250,8 +278,11 @@ export function ordersRouter(pool: pg.Pool): Router {
   router.post('/:id/assign', async (req, res) => {
     const orderId = id.parse(req.params.id);
     const { driverId, onlyIfNotStarted } = assignSchema.parse(req.body);
-    res.json(await withContext(pool, contextOf(req.account!), async (c) => {
+    let changed = false;
+    const order = await withContext(pool, contextOf(req.account!), async (c) => {
       const status = await lockOrder(c, orderId);
+      const previous = (await c.query('SELECT driver_id FROM orders WHERE id = $1', [orderId])).rows[0].driver_id;
+      changed = driverId !== previous;
       if (onlyIfNotStarted && status !== 'en_attente' && status !== 'assignee') {
         throw new HttpError(409, 'Ce colis vient d’être pris en charge : le tableau a été actualisé.');
       }
@@ -273,7 +304,9 @@ export function ordersRouter(pool: pg.Pool): Router {
         await c.query(`UPDATE orders SET driver_id = NULL, status = 'en_attente' WHERE id = $1`, [orderId]);
       }
       return findOrder(c, orderId);
-    }));
+    });
+    if (driverId && changed) announce(req, driverId, order);
+    res.json(order);
   });
 
   router.post('/:id/status', async (req, res) => {

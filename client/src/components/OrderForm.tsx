@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { authRequest } from '../api';
+import CarnetAdresses, { type Contact } from './CarnetAdresses';
 import { useDrivers, type Order, type OrderDetail } from '../orders';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from './ui';
 
@@ -20,18 +21,29 @@ export default function OrderForm({ order, onClose }: { order?: Order; onClose: 
     },
   });
 
+  const form = useRef<HTMLFormElement>(null);
+  const [phone, setPhone] = useState('');
+  function fill(contact: Contact) {
+    for (const [name, value] of Object.entries(contact)) {
+      (form.current!.elements.namedItem(name) as HTMLInputElement).value = value;
+    }
+    setPhone('');
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     save.mutate(Object.fromEntries(new FormData(event.currentTarget)));
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 card">
+    <form ref={form} onSubmit={submit} className="space-y-4 card">
       <h2 className="text-lg font-semibold">{order ? 'Modifier la commande' : 'Nouvelle commande'}</h2>
       <ErrorMessage>{save.error?.message}</ErrorMessage>
       <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Téléphone" name="recipientPhone" type="tel" defaultValue={order?.recipientPhone} required
+          onChange={order ? undefined : (e) => setPhone(e.target.value)} />
         <Field label="Destinataire" name="recipientName" defaultValue={order?.recipientName} required />
-        <Field label="Téléphone" name="recipientPhone" type="tel" defaultValue={order?.recipientPhone} required />
+        <CarnetAdresses phone={phone} onPick={fill} />
         <Field label="Adresse de retrait" name="pickupAddress" defaultValue={order?.pickupAddress} required />
         <Field label="Adresse de livraison" name="deliveryAddress" defaultValue={order?.deliveryAddress} required />
         <Field label="Ville" name="deliveryCity" defaultValue={order?.deliveryCity} required />

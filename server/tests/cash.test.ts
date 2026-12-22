@@ -1,12 +1,14 @@
-import { randomBytes } from 'node:crypto';
+import { createECDH, randomBytes } from 'node:crypto';
 import express from 'express';
 import pg from 'pg';
 import request from 'supertest';
+import * as webpush from 'web-push';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
 import { migrate } from '../src/db/migrate.js';
 import { createPool, withContext } from '../src/db/pool.js';
+import { vapidDetails, vapidKeys } from '../src/push.js';
 import { registerVerified } from './helpers.js';
 
 const DB = 'livraison_test_cash';
@@ -241,5 +243,75 @@ describe('import et rapports', () => {
     expect((await get(admin, '/reports?from=2100-01-01T00:00:00Z&to=2000-01-01T00:00:00Z')).status).toBe(400);
     expect((await get(driver.token, `/reports?${query}`)).status).toBe(403);
     expect((await get(other, `/reports?${query}`)).body.drivers).toHaveLength(0);
+  });
+});
+
+describe('carnet d’adresses', () => {
+  const find = async (token: string, phone: string) => (await post(token, '/orders/contacts', { phone })).body;
+
+  it('retrouve un client par son numéro, dans sa seule entreprise', async () => {
+    const data = {
+      recipientName: 'Carnet', recipientPhone: '+33 6 98 76 54 32', pickupAddress: 'Dépôt',
+      deliveryAddress: '9 rue du Carnet', deliveryCity: 'Lyon',
+    };
+    await post(admin, '/orders', data);
+    await post(admin, '/orders', data);
+    expect(await find(admin, '06 98 76 54 32')).toEqual([
+      { recipientName: 'Carnet', deliveryAddress: '9 rue du Carnet', deliveryCity: 'Lyon' },
+    ]);
+    expect(await find(other, '06 98 76 54 32')).toEqual([]);
+    expect((await post(admin, '/orders/contacts', { phone: '123' })).status).toBe(400);
+  });
+});
+
+describe('notifications au livreur', () => {
+  const keys = createECDH('prime256v1');
+  const subscription = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/appareil-de-test',
+    keys: { p256dh: keys.generateKeys('base64url'), auth: randomBytes(16).toString('base64url') },
+  };
+  const sent: { endpoint: string; title: string; body: string }[] = [];
+  let gone = false;
+  let notified: express.Express;
+  const call = (token: string, url: string, body: object) =>
+    request(notified).post(`/api${url}`).set(bearer(token)).send(body);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
+
+  beforeAll(() => {
+    notified = createApp(pool, undefined, async (to, message) => {
+      if (gone) throw Object.assign(new Error('parti'), { statusCode: 410 });
+      sent.push({ endpoint: to.endpoint, title: message.title, body: message.body });
+    });
+  });
+
+  it('n’accepte que les services des navigateurs', async () => {
+    for (const endpoint of ['https://exemple.com/x', 'http://fcm.googleapis.com/x', 'https://localhost/x',
+      'https://fcm.googleapis.com.exemple.com/x', 'https://fcm.googleapis.com:8443/x']) {
+      expect((await call(driver.token, '/push/subscribe', { ...subscription, endpoint })).status, endpoint).toBe(400);
+    }
+    expect((await call(admin, '/push/subscribe', subscription)).status).toBe(403);
+    expect((await call(driver.token, '/push/subscribe', subscription)).status).toBe(204);
+  });
+
+  it('prévient à l’affectation, une seule fois, et oublie un appareil disparu', async () => {
+    const id = await order(5, false);
+    await call(admin, `/orders/${id}/assign`, { driverId: null });
+    await call(admin, `/orders/${id}/assign`, { driverId: driver.id });
+    await call(admin, `/orders/${id}/assign`, { driverId: driver.id });
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ endpoint: subscription.endpoint, title: 'Nouvelle course' });
+    expect(sent[0]!.body).toContain('Lyon');
+
+    gone = true;
+    await call(admin, `/orders/${id}/assign`, { driverId: null });
+    await call(admin, `/orders/${id}/assign`, { driverId: driver.id });
+    await settle();
+    expect((await owner(DB, 'SELECT 1 FROM push_subscriptions')).rowCount).toBe(0);
+  });
+
+  it('signe et chiffre avec les clés dérivées du serveur', () => {
+    const details = webpush.generateRequestDetails(subscription, '{"title":"x"}', { vapidDetails: vapidDetails() });
+    expect(details.headers.Authorization).toContain(vapidKeys().publicKey);
   });
 });

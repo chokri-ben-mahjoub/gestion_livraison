@@ -7,6 +7,7 @@ import { ZodError } from 'zod';
 import { config } from './config.js';
 import { HttpError } from './errors.js';
 import { createMailer, type Mailer } from './mailer.js';
+import { sendPush, type PushSender } from './push.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { cashRouter } from './routes/cash.js';
@@ -15,10 +16,11 @@ import { coursesRouter } from './routes/courses.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { driversRouter } from './routes/drivers.js';
 import { ordersRouter } from './routes/orders.js';
+import { pushRouter } from './routes/push.js';
 import { reportsRouter } from './routes/reports.js';
 import { trackRouter } from './routes/track.js';
 
-export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
+export function createApp(pool: pg.Pool, mailer: Mailer = createMailer(), push: PushSender = sendPush) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.use(helmet({
@@ -50,11 +52,12 @@ export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
 
   app.use('/api/auth', authRouter(pool, mailer));
   app.use('/api/drivers', driversRouter(pool));
-  app.use('/api/orders', ordersRouter(pool));
+  app.use('/api/orders', ordersRouter(pool, push));
   app.use('/api/courses', coursesRouter(pool));
   app.use('/api/cash', cashRouter(pool));
   app.use('/api/company', companyRouter(pool));
   app.use('/api/reports', reportsRouter(pool));
+  app.use('/api/push', pushRouter(pool, push));
   app.use('/api/track', trackRouter(pool));
   app.use('/api/dashboard', dashboardRouter(pool));
   app.use('/api/admin', adminRouter(pool));
