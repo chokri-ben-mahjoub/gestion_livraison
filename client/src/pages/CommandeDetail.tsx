@@ -7,6 +7,7 @@ import Icon from '../components/Icon';
 import QrCode, { trackingUrl } from '../components/QrCode';
 import OrderForm from '../components/OrderForm';
 import StatusBadge from '../components/StatusBadge';
+import WhatsAppButton from '../components/WhatsAppButton';
 import { ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
 import { actions, statusInfo, useDrivers, useMoney, type OrderDetail } from '../orders';
 
@@ -67,6 +68,8 @@ export default function CommandeDetail() {
         <div className="min-w-0 flex-1 space-y-3">
           <p className="text-sm text-slate-600">Le QR code ouvre la page de suivi du client.</p>
           <div className="flex flex-wrap gap-2">
+            <WhatsAppButton phone={order.recipientPhone} recipientName={order.recipientName}
+              trackingNumber={order.trackingNumber} />
             <Link to={`/commandes/${order.id}/imprimer`} className={secondaryButtonClass}>
               <Icon name="printer" className="size-4" /> Bon de livraison
             </Link>

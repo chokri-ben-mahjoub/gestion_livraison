@@ -1,0 +1,118 @@
+import { randomBytes } from 'node:crypto';
+import express from 'express';
+import pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { config } from '../src/config.js';
+import { migrate } from '../src/db/migrate.js';
+import { createPool, withContext } from '../src/db/pool.js';
+import { registerVerified } from './helpers.js';
+
+const DB = 'livraison_test_cash';
+const password = randomBytes(12).toString('hex');
+let pool: pg.Pool;
+let app: express.Express;
+let admin: string;
+let other: string;
+let driver: { id: string; token: string };
+let companyId: string;
+
+async function owner(database: string, sql: string) {
+  const client = new pg.Client({
+    host: config.dbHost, port: config.dbPort, database,
+    user: 'postgres', password: config.ownerPassword(),
+  });
+  await client.connect();
+  try { return await client.query(sql); } finally { await client.end(); }
+}
+
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+const get = (token: string, url: string) => request(app).get(`/api${url}`).set(bearer(token));
+const post = (token: string, url: string, body: object) =>
+  request(app).post(`/api${url}`).set(bearer(token)).send(body);
+const register = async (email: string) => (await registerVerified(app, DB, {
+  companyName: email, fullName: 'Admin', email, password, planCode: 'starter',
+})).body.accessToken as string;
+
+async function order(amountToCollect: number, deliver = true): Promise<string> {
+  const { body } = await post(admin, '/orders', {
+    recipientName: 'Jeanne', recipientPhone: '0000', pickupAddress: 'Dépôt', deliveryAddress: '1 rue',
+    deliveryCity: 'Lyon', amountToCollect, driverId: driver.id,
+  });
+  for (const status of deliver ? ['recuperee', 'en_livraison', 'livree'] : []) {
+    await post(driver.token, `/courses/${body.id}/status`, { status });
+  }
+  return body.id;
+}
+
+beforeAll(async () => {
+  await owner('postgres', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await owner('postgres', `CREATE DATABASE ${DB}`);
+  await migrate(DB);
+  pool = createPool(DB);
+  app = createApp(pool);
+  admin = await register('admin@caisse.test');
+  other = await register('admin@autre.test');
+  const { body } = await post(admin, '/drivers', { fullName: 'Livreur', email: 'l@caisse.test', password });
+  const login = await request(app).post('/api/auth/login').send({ email: 'l@caisse.test', password });
+  driver = { id: body.id, token: login.body.accessToken };
+  companyId = (await owner(DB, `SELECT company_id FROM users WHERE email = 'l@caisse.test'`)).rows[0].company_id;
+});
+afterAll(async () => { await pool?.end(); });
+
+describe('caisse par livreur', () => {
+  let delivered: string[];
+  let pending: string;
+
+  it('ne compte que les colis livrés avec un montant', async () => {
+    delivered = [await order(10.5), await order(20)];
+    await order(0);
+    pending = await order(99, false);
+    const { body } = await get(admin, '/cash');
+    expect(body.drivers).toHaveLength(1);
+    expect(body.drivers[0].total).toBe('30.500');
+    expect(body.drivers[0].orders.map((o: { id: string }) => o.id).sort()).toEqual([...delivered].sort());
+    expect((await get(driver.token, '/courses/cash')).body).toEqual({ total: '30.500', count: 2 });
+  });
+
+  it('reste réservée à l’administrateur de la bonne entreprise', async () => {
+    const body = { driverId: driver.id, orderIds: delivered };
+    expect((await get(driver.token, '/cash')).status).toBe(403);
+    expect((await post(driver.token, '/cash/remittances', body)).status).toBe(403);
+    expect((await get(other, '/cash')).body.drivers).toHaveLength(0);
+    expect((await post(other, '/cash/remittances', body)).status).toBe(409);
+  });
+
+  it('empêche le livreur de se déclarer quitte, même dans la base', async () => {
+    await expect(withContext(pool, { companyId, userId: driver.id, role: 'driver' }, (c) =>
+      c.query('UPDATE orders SET remittance_id = gen_random_uuid() WHERE id = $1', [delivered[0]])))
+      .rejects.toThrow(/administrateur/);
+  });
+
+  it('refuse une commande non livrée, puis encaisse une seule fois', async () => {
+    const send = (orderIds: string[]) => post(admin, '/cash/remittances', { driverId: driver.id, orderIds });
+    expect((await send([...delivered, pending])).status).toBe(409);
+    const done = await send(delivered);
+    expect(done.status).toBe(201);
+    expect(done.body).toMatchObject({ amount: '30.500', orderCount: 2 });
+    expect((await send(delivered)).status).toBe(409);
+    const { body } = await get(admin, '/cash');
+    expect(body.drivers).toHaveLength(0);
+    expect(body.history).toHaveLength(1);
+    expect((await get(driver.token, '/courses/cash')).body).toEqual({ total: '0', count: 0 });
+  });
+});
+
+describe('indicatif WhatsApp', () => {
+  const save = (token: string, dialCode: string) =>
+    request(app).patch('/api/company').set(bearer(token)).send({ dialCode });
+
+  it('est enregistré par l’administrateur et renvoyé à la connexion', async () => {
+    expect((await save(admin, '+216')).body).toEqual({ dialCode: '216' });
+    const login = await request(app).post('/api/auth/login').send({ email: 'l@caisse.test', password });
+    expect(login.body.company.dialCode).toBe('216');
+    expect((await save(admin, 'abc')).status).toBe(400);
+    expect((await save(driver.token, '33')).status).toBe(403);
+  });
+});

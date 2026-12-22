@@ -7,6 +7,7 @@ export interface User {
 export interface Company {
   name: string;
   currency: string;
+    dialCode: string | null;
   plan: string | null;
   status: 'essai' | 'active' | null;
   endsAt: string | null;

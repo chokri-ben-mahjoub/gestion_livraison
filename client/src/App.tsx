@@ -7,6 +7,7 @@ import { Avatar, buttonClass } from './components/ui';
 import Accueil from './pages/Accueil';
 import Entreprises from './pages/admin/Entreprises';
 import Plans from './pages/admin/Plans';
+import Caisse from './pages/Caisse';
 import CommandeDetail from './pages/CommandeDetail';
 import Commandes from './pages/Commandes';
 import Compte from './pages/Compte';
@@ -31,7 +32,7 @@ const home: Record<Role, string> = {
   super_admin: '/admin/entreprises',
 };
 const menu: Record<Role, [string, string, IconName][]> = {
-  company_admin: [['/espace', 'Tableau de bord', 'home'], ['/commandes', 'Commandes', 'box'], ['/livreurs', 'Livreurs', 'truck']],
+  company_admin: [['/espace', 'Tableau de bord', 'home'], ['/commandes', 'Commandes', 'box'], ['/livreurs', 'Livreurs', 'truck'], ['/caisse', 'Caisse', 'cash']],
   driver: [],
   super_admin: [['/admin/entreprises', 'Entreprises', 'building'], ['/admin/plans', 'Plans', 'tag']],
 };
@@ -138,6 +139,7 @@ export default function App() {
               <Route path="/commandes/:id" element={<Only role="company_admin"><CommandeDetail /></Only>} />
               <Route path="/commandes/:id/imprimer" element={<Only role="company_admin"><Impression /></Only>} />
               <Route path="/livreurs" element={<Only role="company_admin"><Livreurs /></Only>} />
+              <Route path="/caisse" element={<Only role="company_admin"><Caisse /></Only>} />
               <Route path="/courses" element={<Only role="driver"><MesCourses /></Only>} />
               <Route path="/admin/entreprises" element={<Only role="super_admin"><Entreprises /></Only>} />
               <Route path="/admin/plans" element={<Only role="super_admin"><Plans /></Only>} />

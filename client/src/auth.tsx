@@ -8,6 +8,7 @@ interface Auth {
   signIn: (body: unknown) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (body: unknown) => Promise<void>;
+  saveDialCode: (dialCode: string) => Promise<void>;
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -35,6 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async changePassword(body) {
       // Le serveur ouvre une nouvelle session : les précédentes ne sont plus valables.
       setSession(keepSession(await authRequest<Session>("/auth/password/change", body)));
+    },
+    async saveDialCode(value) {
+      const { dialCode } = await authRequest<{ dialCode: string | null }>('/company', { dialCode: value }, 'PATCH');
+      setSession((current) => current?.company ? { ...current, company: { ...current.company, dialCode } } : current);
     },
     async signOut() {
       await request('/auth/logout', undefined, 'POST');

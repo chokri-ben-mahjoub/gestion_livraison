@@ -2,7 +2,28 @@ import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useAuth } from '../auth';
 import NewPasswordFields, { readPasswordForm } from '../components/NewPasswordFields';
-import { buttonClass, ErrorMessage, Field } from '../components/ui';
+import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
+
+function Indicatif() {
+  const { session, saveDialCode } = useAuth();
+  const current = session!.company?.dialCode;
+  const save = useMutation({ mutationFn: saveDialCode });
+  return (
+    <form className="space-y-4 border-t border-slate-100 pt-4" onSubmit={(event) => {
+      event.preventDefault();
+      save.mutate(String(new FormData(event.currentTarget).get('dialCode')));
+    }}>
+      <h2 className="font-semibold">WhatsApp</h2>
+      <p className="text-sm text-slate-600">
+        L’indicatif du pays de vos clients complète leurs numéros saisis sans « + » (exemple : +216 ou +33).
+      </p>
+      <ErrorMessage>{save.error?.message}</ErrorMessage>
+      {save.isSuccess && <p role="status" className="text-sm text-green-700">Indicatif enregistré.</p>}
+      <Field label="Indicatif" name="dialCode" inputMode="tel" defaultValue={current ? `+${current}` : ''} placeholder="+216" />
+      <button className={`${secondaryButtonClass} w-full`} disabled={save.isPending}>Enregistrer l’indicatif</button>
+    </form>
+  );
+}
 
 export default function Compte() {
   const { session, changePassword } = useAuth();
@@ -34,6 +55,7 @@ export default function Compte() {
         <NewPasswordFields />
         <button className={`${buttonClass} w-full`} disabled={save.isPending}>Enregistrer</button>
       </form>
+      {session!.user.role === 'company_admin' && <Indicatif />}
     </section>
   );
 }

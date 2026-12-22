@@ -58,7 +58,7 @@ export function authRouter(pool: pg.Pool, mailer: Mailer): Router {
     const company = account.company_id
       ? await withContext(pool, contextOf(account), async (c) => {
           const { rows } = await c.query(
-            `SELECT c.name, c.currency, p.name AS plan, s.status, s.ends_at AS "endsAt"
+            `SELECT c.name, c.currency, c.dial_code AS "dialCode", p.name AS plan, s.status, s.ends_at AS "endsAt"
                FROM companies c
                LEFT JOIN subscriptions s ON s.company_id = c.id AND s.status IN ('essai', 'active')
                     AND (s.ends_at IS NULL OR s.ends_at > now())

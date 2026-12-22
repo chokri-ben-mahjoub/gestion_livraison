@@ -9,6 +9,8 @@ import { HttpError } from './errors.js';
 import { createMailer, type Mailer } from './mailer.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
+import { cashRouter } from './routes/cash.js';
+import { companyRouter } from './routes/company.js';
 import { coursesRouter } from './routes/courses.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { driversRouter } from './routes/drivers.js';
@@ -44,6 +46,8 @@ export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
   app.use('/api/drivers', driversRouter(pool));
   app.use('/api/orders', ordersRouter(pool));
   app.use('/api/courses', coursesRouter(pool));
+  app.use('/api/cash', cashRouter(pool));
+  app.use('/api/company', companyRouter(pool));
   app.use('/api/track', trackRouter(pool));
   app.use('/api/dashboard', dashboardRouter(pool));
   app.use('/api/admin', adminRouter(pool));

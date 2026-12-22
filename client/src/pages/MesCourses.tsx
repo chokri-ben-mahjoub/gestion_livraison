@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
 import StatusBadge from '../components/StatusBadge';
+import WhatsAppButton from '../components/WhatsAppButton';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 import { useMoney, type Order, type Status } from '../orders';
 
@@ -26,7 +27,7 @@ function Carte({ course }: { course: Course }) {
       authRequest(`/courses/${course.id}/status`, body),
     onSuccess: () => setFailing(false),
     // Après une erreur aussi : la course a pu être réaffectée ou modifiée.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['courses'] }),
+    onSettled: () => Promise.all(['courses', 'cash'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   });
 
   const action = next[course.status];
@@ -57,6 +58,11 @@ function Carte({ course }: { course: Course }) {
           Itinéraire
         </a>
       </div>
+
+      {course.status !== 'livree' && course.status !== 'annulee' && course.status !== 'retournee' && (
+        <WhatsAppButton phone={course.recipientPhone} recipientName={course.recipientName}
+          trackingNumber={course.trackingNumber} className="w-full" />
+      )}
 
       <ErrorMessage>{change.error?.message}</ErrorMessage>
       {failing ? (
@@ -90,6 +96,12 @@ function Carte({ course }: { course: Course }) {
 
 export default function MesCourses() {
   const [done, setDone] = useState(false);
+  const money = useMoney();
+  const cash = useQuery({
+    queryKey: ['cash', 'mine'],
+    queryFn: () => authRequest<{ total: string; count: number }>('/courses/cash'),
+    refetchInterval: 30_000,
+  });
   const { data, error } = useQuery({
     queryKey: ['courses', done],
     queryFn: () => authRequest<Course[]>(`/courses?done=${done}`),
@@ -99,6 +111,12 @@ export default function MesCourses() {
   return (
     <section className="mx-auto max-w-xl space-y-4">
       <h1 className="page-title">Mes courses</h1>
+      {cash.data && cash.data.count > 0 && (
+        <p className="card flex items-center justify-between gap-3">
+          <span className="font-semibold text-slate-600">Espèces à remettre ({cash.data.count} colis)</span>
+          <span className="text-2xl font-extrabold whitespace-nowrap">{money(cash.data.total)}</span>
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         {[false, true].map((value) => (
           <button key={String(value)} aria-pressed={done === value} onClick={() => setDone(value)}

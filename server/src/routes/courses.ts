@@ -38,6 +38,15 @@ export function coursesRouter(pool: pg.Pool): Router {
     res.json(rows);
   });
 
+  // Espèces encaissées et pas encore remises à l’entreprise.
+  router.get('/cash', async (req, res) => {
+    const { rows } = await withContext(pool, contextOf(req.account!), (c) => c.query(
+      `SELECT COALESCE(sum(amount_to_collect), 0)::text AS total, count(*)::int AS count FROM orders
+        WHERE driver_id = $1 AND status = 'livree' AND remittance_id IS NULL AND amount_to_collect > 0`,
+      [req.account!.id]));
+    res.json(rows[0]);
+  });
+
   router.post('/:id/status', async (req, res) => {
     const orderId = z.uuid('Identifiant invalide.').parse(req.params.id);
     const { status, note } = statusSchema.parse(req.body);
