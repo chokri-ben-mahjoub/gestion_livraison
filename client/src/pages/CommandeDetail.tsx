@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { authRequest } from '../api';
+import ConfirmButton from '../components/ConfirmButton';
 import OrderForm from '../components/OrderForm';
 import StatusBadge from '../components/StatusBadge';
 import { ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
@@ -91,13 +92,11 @@ export default function CommandeDetail() {
             maxLength={500} onChange={(e) => setNote(e.target.value)} />
           <div className="flex flex-wrap gap-3">
             {actions[order.status]?.map((action) => (
-              <button key={action.status} className={secondaryButtonClass} disabled={change.isPending}
-                onClick={() => {
-                  if (action.status === 'annulee' && !window.confirm('Annuler définitivement cette commande ?')) return;
-                  change.mutate({ path: 'status', body: { status: action.status, note } });
-                }}>
+              <ConfirmButton key={action.status} className={secondaryButtonClass} disabled={change.isPending}
+                question={action.status === 'annulee' ? 'Annuler définitivement cette commande ?' : undefined}
+                onConfirm={() => change.mutate({ path: 'status', body: { status: action.status, note } })}>
                 {action.label}
-              </button>
+              </ConfirmButton>
             ))}
           </div>
         </div>

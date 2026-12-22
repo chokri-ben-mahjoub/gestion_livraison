@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authRequest } from '../api';
+import ConfirmButton from '../components/ConfirmButton';
 import StatusBadge from '../components/StatusBadge';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 import { useMoney, type Order, type Status } from '../orders';
@@ -70,13 +71,11 @@ function Carte({ course }: { course: Course }) {
       ) : (
         <div className="space-y-2">
           {action && (
-            <button className={`${buttonClass} w-full`} disabled={change.isPending}
-              onClick={() => {
-                if (action.status === 'livree' && !window.confirm('Confirmer la livraison ?')) return;
-                change.mutate({ status: action.status });
-              }}>
+            <ConfirmButton key={action.status} className={`${buttonClass} w-full`} disabled={change.isPending}
+              question={action.status === 'livree' ? 'Confirmer la livraison ?' : undefined}
+              onConfirm={() => change.mutate({ status: action.status })}>
               {action.label}
-            </button>
+            </ConfirmButton>
           )}
           {course.status === 'en_livraison' && (
             <button className={`${secondaryButtonClass} w-full text-red-700`} onClick={() => setFailing(true)}>

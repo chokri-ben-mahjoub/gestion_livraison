@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { authRequest } from '../../api';
+import ConfirmButton from '../../components/ConfirmButton';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from '../../components/ui';
 import type { AdminPlan } from './Plans';
 
@@ -95,17 +96,17 @@ function Carte({ company, plans }: { company: AdminCompany; plans: AdminPlan[] }
         <div className="flex flex-wrap gap-3">
           <button className={secondaryButtonClass} onClick={() => setEditing(true)}>Abonnement</button>
           {company.planName && (
-            <button className={secondaryButtonClass} disabled={change.isPending}
-              onClick={() => window.confirm(`Résilier l’abonnement de ${company.name} ?`)
-                && change.mutate({ path: '/subscription', method: 'DELETE' })}>
+            <ConfirmButton className={secondaryButtonClass} disabled={change.isPending}
+              question={`Résilier l’abonnement de ${company.name} ?`}
+              onConfirm={() => change.mutate({ path: '/subscription', method: 'DELETE' })}>
               Résilier
-            </button>
+            </ConfirmButton>
           )}
-          <button className={secondaryButtonClass} disabled={change.isPending}
-            onClick={() => (suspended || window.confirm(`Suspendre ${company.name} ? Ses utilisateurs n’auront plus accès.`))
-              && change.mutate({ path: '', body: { status: suspended ? 'active' : 'suspendue' }, method: 'PATCH' })}>
+          <ConfirmButton key={company.status} className={secondaryButtonClass} disabled={change.isPending}
+            question={suspended ? undefined : `Suspendre ${company.name} ? Ses utilisateurs n’auront plus accès.`}
+            onConfirm={() => change.mutate({ path: '', body: { status: suspended ? 'active' : 'suspendue' }, method: 'PATCH' })}>
             {suspended ? 'Réactiver' : 'Suspendre'}
-          </button>
+          </ConfirmButton>
         </div>
       )}
     </li>
