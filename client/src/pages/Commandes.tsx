@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { authRequest } from '../api';
 import Icon from '../components/Icon';
@@ -8,6 +8,8 @@ import StatusBadge from '../components/StatusBadge';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass, Select } from '../components/ui';
 import { statusInfo, useDrivers, useMoney, type OrderList } from '../orders';
 import { MAX_LABELS } from './Etiquettes';
+
+const ImportCommandes = lazy(() => import('../components/ImportCommandes'));
 
 /** Les dates saisies sont locales ; l'API attend des instants. La date de fin est incluse. */
 function instant(day: string, offset = 0): string {
@@ -19,6 +21,8 @@ function instant(day: string, offset = 0): string {
 export default function Commandes() {
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  // La bibliothèque Excel n'est téléchargée qu'à l'ouverture de l'import.
   const [showFilters, setShowFilters] = useState(false);
   const activeFilters = [...params.keys()].filter((key) => key !== 'page').length;
   const navigate = useNavigate();
@@ -74,10 +78,16 @@ export default function Commandes() {
           <Link to="/commandes/affectation" className={secondaryButtonClass}>
             <Icon name="truck" className="size-4" /> Affecter par glisser-déposer
           </Link>
+          <button className={secondaryButtonClass} onClick={() => setImporting(true)}>Importer Excel</button>
           <button className={buttonClass} onClick={() => setCreating(true)}>Nouvelle commande</button>
         </div>
       </div>
 
+      {importing && (
+        <Suspense fallback={<p>Chargement…</p>}>
+          <ImportCommandes onClose={() => setImporting(false)} />
+        </Suspense>
+      )}
       {creating && (
         <OrderForm onClose={(saved) => {
           setCreating(false);

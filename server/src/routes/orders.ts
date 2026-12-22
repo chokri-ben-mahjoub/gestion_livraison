@@ -40,6 +40,12 @@ const createSchema = z.object({
   driverId: z.union([id, z.literal('')]).optional(),
 });
 const updateSchema = z.object(shape).partial();
+// Import : mêmes règles qu'à la saisie, sans livreur ; « line » sert à désigner la ligne fautive.
+const importSchema = z.object({
+  rows: z.array(z.record(z.string(), z.unknown())).min(1, 'Aucune commande à importer.')
+    .max(500, '500 commandes au maximum par fichier.'),
+});
+const rowSchema = createSchema.omit({ driverId: true });
 const assignSchema = z.object({
   driverId: id.nullable(),
   // Tableau d'affectation : ne pas déplacer un colis récupéré depuis l'affichage.
@@ -178,6 +184,32 @@ export function ordersRouter(pool: pg.Pool): Router {
       );
       return { orders: rows.slice(0, BOARD_SIZE), truncated: rows.length > BOARD_SIZE };
     }));
+  });
+
+  // Tout ou rien : une seule ligne invalide, ou la limite du plan atteinte, et rien n'est créé.
+  router.post('/import', async (req, res) => {
+    const { rows } = importSchema.parse(req.body);
+    const errors: string[] = [];
+    const valid = rows.flatMap((row, index) => {
+      const parsed = rowSchema.safeParse(row);
+      if (parsed.success) return [parsed.data];
+      const line = Number.isInteger(row.line) ? row.line : index + 2;
+      errors.push(`Ligne ${line} : ${parsed.error.issues[0]!.message}`);
+      return [];
+    });
+    if (errors.length) {
+      const more = errors.length > 5 ? ` (et ${errors.length - 5} autres)` : '';
+      throw new HttpError(400, errors.slice(0, 5).join(' ') + more);
+    }
+    const columns = Object.keys(COLUMNS) as (keyof typeof COLUMNS)[];
+    const names = ['company_id', 'status', ...columns.map((k) => COLUMNS[k])];
+    const insert = `INSERT INTO orders (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')})`;
+    await withContext(pool, contextOf(req.account!), async (c) => {
+      for (const data of valid) {
+        await c.query(insert, [req.account!.company_id, 'en_attente', ...columns.map((k) => data[k])]);
+      }
+    });
+    res.status(201).json({ created: valid.length });
   });
 
   router.get('/:id', async (req, res) => {

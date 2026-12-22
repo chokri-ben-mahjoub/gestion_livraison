@@ -203,3 +203,43 @@ describe('position du livreur sur la carte', () => {
     expect((await track(id)).position).toBeNull();
   });
 });
+
+describe('import et rapports', () => {
+  const row = (line: number, extra: object = {}) => ({
+    line, recipientName: `Import ${line}`, recipientPhone: '0600000000', pickupAddress: 'Dépôt',
+    deliveryAddress: '1 rue', deliveryCity: 'Lyon', amountToCollect: '12.5', ...extra,
+  });
+  const count = async (token: string) => (await get(token, '/orders?q=Import')).body.total;
+
+  it('crée toutes les lignes, ou aucune si une ligne est fausse', async () => {
+    const bad = await post(admin, '/orders/import', { rows: [row(2), row(3, { amountToCollect: 'abc' })] });
+    expect(bad.status).toBe(400);
+    expect(bad.body.message).toContain('Ligne 3');
+    expect(await count(admin)).toBe(0);
+    expect((await post(admin, '/orders/import', { rows: [row(2), row(3)] })).body).toEqual({ created: 2 });
+    expect(await count(admin)).toBe(2);
+    expect(await count(other)).toBe(0);
+    expect((await post(driver.token, '/orders/import', { rows: [row(2)] })).status).toBe(403);
+  });
+
+  it('accepte un gros fichier', async () => {
+    const rows = Array.from({ length: 400 }, (_, i) => row(i + 2, { notes: 'x'.repeat(400) }));
+    const res = await post(other, '/orders/import', { rows });
+    // Le plan peut limiter le nombre de commandes, mais la taille de l'envoi est acceptée.
+    expect([201, 409]).toContain(res.status);
+  });
+
+  it('résume une période, entreprise par entreprise', async () => {
+    const query = new URLSearchParams({ from: '2000-01-01T00:00:00Z', to: '2100-01-01T00:00:00Z' });
+    const { body } = await get(admin, `/reports?${query}`);
+    const expected = (await owner(DB, `SELECT count(*)::int AS n, sum(amount_to_collect)::text AS s FROM orders
+      WHERE company_id = '${companyId}' AND status = 'livree'`)).rows[0];
+    expect(body.totals.delivered).toBe(expected.n);
+    expect(body.totals.collected).toBe(expected.s);
+    expect(body.drivers[0]).toMatchObject({ fullName: 'Livreur', delivered: expected.n });
+    expect(body.drivers[0].failures).toBeGreaterThan(0);
+    expect((await get(admin, '/reports?from=2100-01-01T00:00:00Z&to=2000-01-01T00:00:00Z')).status).toBe(400);
+    expect((await get(driver.token, `/reports?${query}`)).status).toBe(403);
+    expect((await get(other, `/reports?${query}`)).body.drivers).toHaveLength(0);
+  });
+});

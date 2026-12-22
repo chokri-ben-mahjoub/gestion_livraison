@@ -15,6 +15,7 @@ import { coursesRouter } from './routes/courses.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { driversRouter } from './routes/drivers.js';
 import { ordersRouter } from './routes/orders.js';
+import { reportsRouter } from './routes/reports.js';
 import { trackRouter } from './routes/track.js';
 
 export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
@@ -24,6 +25,8 @@ export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
     // Fonds de carte du suivi.
     contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'] } },
   }));
+  // Un import de 500 commandes dépasse la taille autorisée ailleurs.
+  app.use('/api/orders/import', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -51,6 +54,7 @@ export function createApp(pool: pg.Pool, mailer: Mailer = createMailer()) {
   app.use('/api/courses', coursesRouter(pool));
   app.use('/api/cash', cashRouter(pool));
   app.use('/api/company', companyRouter(pool));
+  app.use('/api/reports', reportsRouter(pool));
   app.use('/api/track', trackRouter(pool));
   app.use('/api/dashboard', dashboardRouter(pool));
   app.use('/api/admin', adminRouter(pool));

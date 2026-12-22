@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import type { User } from './api';
 import { useAuth } from './auth';
@@ -24,6 +24,8 @@ import Suivi from './pages/Suivi';
 import TableauDeBord from './pages/TableauDeBord';
 import Verification from './pages/Verification';
 
+const Rapports = lazy(() => import('./pages/Rapports'));
+
 type Role = User['role'];
 
 /** Première page et menu de chaque rôle. */
@@ -33,7 +35,7 @@ const home: Record<Role, string> = {
   super_admin: '/admin/entreprises',
 };
 const menu: Record<Role, [string, string, IconName][]> = {
-  company_admin: [['/espace', 'Tableau de bord', 'home'], ['/commandes', 'Commandes', 'box'], ['/livreurs', 'Livreurs', 'truck'], ['/caisse', 'Caisse', 'cash']],
+  company_admin: [['/espace', 'Tableau de bord', 'home'], ['/commandes', 'Commandes', 'box'], ['/livreurs', 'Livreurs', 'truck'], ['/caisse', 'Caisse', 'cash'], ['/rapports', 'Rapports', 'route']],
   driver: [],
   super_admin: [['/admin/entreprises', 'Entreprises', 'building'], ['/admin/plans', 'Plans', 'tag']],
 };
@@ -142,6 +144,7 @@ export default function App() {
               <Route path="/commandes/:id/imprimer" element={<Only role="company_admin"><Impression /></Only>} />
               <Route path="/livreurs" element={<Only role="company_admin"><Livreurs /></Only>} />
               <Route path="/caisse" element={<Only role="company_admin"><Caisse /></Only>} />
+              <Route path="/rapports" element={<Only role="company_admin"><Suspense fallback={<p>Chargement…</p>}><Rapports /></Suspense></Only>} />
               <Route path="/courses" element={<Only role="driver"><MesCourses /></Only>} />
               <Route path="/admin/entreprises" element={<Only role="super_admin"><Entreprises /></Only>} />
               <Route path="/admin/plans" element={<Only role="super_admin"><Plans /></Only>} />
