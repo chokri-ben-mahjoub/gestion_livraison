@@ -34,12 +34,13 @@ let refreshing: Promise<Session | null> | null = null;
 
 export async function request<T>(path: string, body?: unknown, method?: string): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Un fichier (photo) part tel quel, avec son propre type ; le reste part en JSON.
+  if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const res = await fetch(`/api${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
   }).catch(() => {
     throw new ApiError(0, 'Serveur injoignable.');
   });

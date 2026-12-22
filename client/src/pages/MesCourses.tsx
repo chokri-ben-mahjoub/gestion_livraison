@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authRequest } from '../api';
 import ConfirmButton from '../components/ConfirmButton';
+import PhotoLivraison from '../components/PhotoLivraison';
 import StatusBadge from '../components/StatusBadge';
 import WhatsAppButton from '../components/WhatsAppButton';
 import { buttonClass, ErrorMessage, Field, secondaryButtonClass } from '../components/ui';
 import { useMoney, type Order, type Status } from '../orders';
 
 type Course = Pick<Order, 'id' | 'trackingNumber' | 'status' | 'recipientName' | 'recipientPhone'
-  | 'pickupAddress' | 'deliveryAddress' | 'deliveryCity' | 'packageDetails' | 'amountToCollect' | 'scheduledDate'>;
+  | 'pickupAddress' | 'deliveryAddress' | 'deliveryCity' | 'packageDetails' | 'amountToCollect' | 'scheduledDate'> & { hasPhoto: boolean };
 
 const next: Partial<Record<Status, { status: Status; label: string }>> = {
   assignee: { status: 'recuperee', label: 'J’ai récupéré le colis' },
@@ -62,6 +63,10 @@ function Carte({ course }: { course: Course }) {
       {course.status !== 'livree' && course.status !== 'annulee' && course.status !== 'retournee' && (
         <WhatsAppButton phone={course.recipientPhone} recipientName={course.recipientName}
           trackingNumber={course.trackingNumber} className="w-full" />
+      )}
+
+      {(course.status === 'en_livraison' || course.status === 'livree') && (
+        <PhotoLivraison orderId={course.id} hasPhoto={course.hasPhoto} delivered={course.status === 'livree'} />
       )}
 
       <ErrorMessage>{change.error?.message}</ErrorMessage>

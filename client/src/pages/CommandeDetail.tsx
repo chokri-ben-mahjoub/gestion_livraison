@@ -25,12 +25,19 @@ export default function CommandeDetail() {
     queryFn: () => authRequest<OrderDetail>(`/orders/${id}`),
   });
 
+  const photo = useQuery({
+    queryKey: ['photo', id],
+    queryFn: () => authRequest<{ image: string; takenAt: string; takenBy: string } | null>(`/orders/${id}/photo`),
+  });
+
   const change = useMutation({
     mutationFn: ({ path, body }: { path: 'assign' | 'status'; body: object }) =>
       authRequest<OrderDetail>(`/orders/${id}/${path}`, body),
     onSuccess: (saved) => {
       setNote('');
       queryClient.setQueryData(['order', id], saved);
+      // Un échec supprime la photo de la tentative.
+      void queryClient.invalidateQueries({ queryKey: ['photo', id] });
       return queryClient.invalidateQueries({ queryKey: ['orders'] });
     },
   });
@@ -120,6 +127,17 @@ export default function CommandeDetail() {
             ))}
           </div>
         </div>
+      )}
+
+      {photo.data && (
+        <figure className="card space-y-3">
+          <h2 className="font-semibold">{order.status === 'livree' ? 'Preuve de livraison' : 'Photo du livreur'}</h2>
+          <img src={photo.data.image} alt={`Colis ${order.trackingNumber} photographié par le livreur`}
+            className="max-h-96 max-w-full rounded-xl border border-slate-200" />
+          <figcaption className="text-sm text-slate-600">
+            {dateTime(photo.data.takenAt)} · {photo.data.takenBy}
+          </figcaption>
+        </figure>
       )}
 
       <div className="card">

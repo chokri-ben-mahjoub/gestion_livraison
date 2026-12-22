@@ -135,3 +135,38 @@ describe('tableau d’affectation', () => {
     expect((await get(other, '/orders/board')).body.orders).toHaveLength(0);
   });
 });
+
+describe('preuve de livraison', () => {
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(200_000)]);
+  const send = (token: string, id: string, body = jpeg) =>
+    request(app).post(`/api/courses/${id}/photo`).set(bearer(token)).set('Content-Type', 'image/jpeg').send(body);
+  const photo = async (token: string, id: string) => (await get(token, `/orders/${id}/photo`)).body;
+  const move = async (id: string, ...statuses: string[]) => {
+    for (const status of statuses) await post(driver.token, `/courses/${id}/status`, { status, note: 'essai' });
+  };
+
+  it('se prend pendant la livraison et devient définitive une fois livré', async () => {
+    const id = await order(5, false);
+    expect((await send(driver.token, id)).status).toBe(409);
+    await move(id, 'recuperee', 'en_livraison');
+    expect((await send(driver.token, id, Buffer.from('pas une image'))).status).toBe(400);
+    expect((await send(driver.token, id)).status).toBe(204);
+    expect((await send(driver.token, id)).status).toBe(204);
+    await move(id, 'livree');
+    expect((await send(driver.token, id)).status).toBe(409);
+    expect((await photo(admin, id)).image).toBe(`data:image/jpeg;base64,${jpeg.toString('base64')}`);
+    expect(await photo(other, id)).toBeNull();
+    expect((await send(admin, id)).status).toBe(403);
+    await expect(withContext(pool, { companyId, userId: driver.id, role: 'driver' }, (c) =>
+      c.query('UPDATE delivery_photos SET image = $2 WHERE order_id = $1', [id, jpeg])))
+      .rejects.toThrow(/Photo impossible/);
+  });
+
+  it('est retirée après un échec', async () => {
+    const id = await order(5, false);
+    await move(id, 'recuperee', 'en_livraison');
+    await send(driver.token, id);
+    await move(id, 'echec');
+    expect(await photo(admin, id)).toBeNull();
+  });
+});

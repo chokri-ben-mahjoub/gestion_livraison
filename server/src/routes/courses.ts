@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
 import { withContext } from '../db/pool.js';
@@ -18,7 +18,8 @@ const SELECT = `
          recipient_name AS "recipientName", recipient_phone AS "recipientPhone",
          pickup_address AS "pickupAddress", delivery_address AS "deliveryAddress",
          delivery_city AS "deliveryCity", package_details AS "packageDetails",
-         amount_to_collect AS "amountToCollect", scheduled_date::text AS "scheduledDate"
+         amount_to_collect AS "amountToCollect", scheduled_date::text AS "scheduledDate",
+         EXISTS (SELECT 1 FROM delivery_photos p WHERE p.order_id = orders.id) AS "hasPhoto"
     FROM orders`;
 
 /** Courses du livreur connecté (la RLS et le filtre limitent aux siennes). */
@@ -45,6 +46,37 @@ export function coursesRouter(pool: pg.Pool): Router {
         WHERE driver_id = $1 AND status = 'livree' AND remittance_id IS NULL AND amount_to_collect > 0`,
       [req.account!.id]));
     res.json(rows[0]);
+  });
+
+  // Preuve de livraison : une image JPEG, déjà réduite par le téléphone.
+  router.post('/:id/photo', express.raw({ type: 'image/jpeg', limit: '600kb' }), async (req, res) => {
+    const orderId = z.uuid('Identifiant invalide.').parse(req.params.id);
+    const image: unknown = req.body;
+    if (!Buffer.isBuffer(image) || image.subarray(0, 3).toString('hex') !== 'ffd8ff') {
+      throw new HttpError(400, 'Photo invalide.');
+    }
+    await withContext(pool, contextOf(req.account!), async (c) => {
+      const current = await c.query(
+        'SELECT status FROM orders WHERE id = $1 AND driver_id = $2 FOR UPDATE',
+        [orderId, req.account!.id],
+      );
+      if (!current.rows[0]) throw new HttpError(404, 'Course introuvable.');
+      const { status } = current.rows[0];
+      const existing = await c.query('SELECT 1 FROM delivery_photos WHERE order_id = $1', [orderId]);
+      if (status !== 'en_livraison' && !(status === 'livree' && !existing.rowCount)) {
+        throw new HttpError(409, status === 'livree'
+          ? 'La preuve de livraison est déjà enregistrée.'
+          : 'La photo se prend au moment de la livraison.');
+      }
+      const values = [orderId, req.account!.company_id, req.account!.id, image];
+      await c.query(
+        existing.rowCount
+          ? 'UPDATE delivery_photos SET company_id = $2, driver_id = $3, image = $4, created_at = now() WHERE order_id = $1'
+          : 'INSERT INTO delivery_photos (order_id, company_id, driver_id, image) VALUES ($1, $2, $3, $4)',
+        values,
+      );
+    });
+    res.status(204).end();
   });
 
   router.post('/:id/status', async (req, res) => {

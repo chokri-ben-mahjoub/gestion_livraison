@@ -185,6 +185,17 @@ export function ordersRouter(pool: pg.Pool): Router {
     res.json(await withContext(pool, contextOf(req.account!), (c) => findOrder(c, orderId)));
   });
 
+  router.get('/:id/photo', async (req, res) => {
+    const orderId = id.parse(req.params.id);
+    const { rows } = await withContext(pool, contextOf(req.account!), (c) => c.query(
+      `SELECT p.image, p.created_at AS "takenAt", u.full_name AS "takenBy"
+         FROM delivery_photos p JOIN users u ON u.id = p.driver_id WHERE p.order_id = $1`,
+      [orderId],
+    ));
+    const photo = rows[0];
+    res.json(photo ? { ...photo, image: `data:image/jpeg;base64,${photo.image.toString('base64')}` } : null);
+  });
+
   router.patch('/:id', async (req, res) => {
     const orderId = id.parse(req.params.id);
     const data = updateSchema.parse(req.body);
